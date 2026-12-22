@@ -16,11 +16,11 @@ button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:var(--card);padding:8px;z-index:9}
 main{max-width:1480px;margin:0 auto;padding:16px 20px}
-footer{max-width:1480px;margin:0 auto;padding:0 20px 24px;color:var(--soft)}a{color:var(--s1)}
+footer{max-width:1480px;margin:0 auto;padding:0 20px 24px;color:var(--soft)}a{color:var(--ink)}
 .notice{background:var(--medbg);padding:10px 14px;border-radius:4px}
 .muted{color:var(--soft);margin:6px 0}
 .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px}
-.bar label{display:flex;gap:8px;align-items:center}.grow{flex:1 1 220px}#clock{min-width:64px;font-variant-numeric:tabular-nums}
+.bar label{display:flex;gap:8px;align-items:center;min-width:0;max-width:100%}.bar select{min-width:0;flex:0 1 auto}.grow{flex:1 1 220px}#clock{min-width:64px;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:12px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px 16px;min-width:0}
 .wide{grid-column:span 2}

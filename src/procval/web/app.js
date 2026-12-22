@@ -305,7 +305,7 @@ function view(name) {
 for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => view(b.dataset.view));
 
 buildSchema(); buildCharts();
-const replayOnly = new URLSearchParams(location.search).has('scenario') || location.hostname.endsWith('github.io');
+const replayOnly = new URLSearchParams(location.search).has('scenario') || location.hostname.endsWith('.github.io');
 let meta = null;
 if (!replayOnly) meta = await json('/api/meta').catch(() => null);
 (meta ? startLive(meta) : startReplay()).catch(fail);

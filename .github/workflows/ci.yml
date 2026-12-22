@@ -149,7 +149,15 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "${{ env.UV_VERSION }}" }
       - run: uv export --frozen --all-groups --no-emit-project --output-file "$RUNNER_TEMP/requirements.txt" --quiet
-      - run: uv run --frozen pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+      # CVE-2026-137940: crash in Pillow's ImageMath, no fixed version yet. Pillow comes with matplotlib, which only
+      # the figure script uses. It opens no foreign images and does not use ImageMath. See docs/SECURITY.md.
+      - run: >
+          uv run --frozen pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+          --ignore-vuln CVE-2026-137940
+      - name: The installed application has no known vulnerability, without exceptions
+        run: |
+          uv export --frozen --no-default-groups --no-emit-project --output-file "$RUNNER_TEMP/runtime.txt" --quiet
+          uv run --frozen pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/runtime.txt"
       - name: Secret scan of the whole history
         run: |
           curl -fsSLo "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz

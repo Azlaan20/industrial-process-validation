@@ -13,4 +13,4 @@ out/
 *.sqlite3
 *.sqlite3-*
 .env
-data/
+/data/

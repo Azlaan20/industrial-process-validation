@@ -1,5 +1,6 @@
 /* Feeds test vectors from stdin through the compiled function blocks and prints their outputs. */
 #include <stdio.h>
+#include "accessor.h"
 #include "iec_std_lib.h"
 
 TIME __CURRENT_TIME;

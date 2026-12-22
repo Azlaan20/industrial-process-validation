@@ -84,7 +84,7 @@ def test_operate_the_live_process(page, live):
     expect(page.locator("#state")).to_have_text("READY", timeout=15000)
     page.get_by_role("button", name="Start", exact=True).click()
     expect(page.locator("#state")).to_have_text("RUNNING", timeout=10000)
-    page.get_by_label("Level in m").fill("0.55")
+    page.get_by_label("Level in m", exact=True).fill("0.55")
     page.get_by_role("button", name="Set", exact=True).click()
     expect(page.locator("#facts")).to_contain_text("0.55 m")
     page.locator("#faultkind").select_option("loss")
@@ -141,7 +141,7 @@ def test_layout_has_no_sideways_scrolling(page, static, width, scheme):
     page.set_viewport_size({"width": width, "height": 800})
     page.emulate_media(color_scheme=scheme)
     page.goto(f"{static}?scenario=C01")
-    expect(page.locator("#state")).to_have_text("FAULT")
+    expect(page.locator("#clock")).to_have_text(re.compile(r"\d+ s"))
     for view in ("Process", "Evaluation"):
         page.get_by_role("button", name=view).click()
         page.wait_for_timeout(200)

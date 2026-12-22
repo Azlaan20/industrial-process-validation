@@ -41,8 +41,7 @@ def test_operating_the_process(client):
     wait(client, lambda v: v["state"] == "READY")
     client.post("/api/command", json={"command": "START"}, headers=OPERATOR)
     client.post("/api/command", json={"command": "SET_SP1", "value": 0.55}, headers=OPERATOR)
-    v = wait(client, lambda v: v["state"] == "RUNNING" and v["cmd"][0] > 0)
-    assert v["target"][0] == 0.55
+    v = wait(client, lambda v: v["state"] == "RUNNING" and v["cmd"][0] > 0 and v["target"][0] == 0.55)
     assert v["mode"] == "live"
     assert v["modbus"]["connect"] == 1
     fault = {"kind": "loss", "target": "LT101", "seconds": 5}
