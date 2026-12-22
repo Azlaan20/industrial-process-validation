@@ -163,9 +163,11 @@ def run(workers: int) -> dict[str, Any]:
     head = {"kind": "held-out, first scored run", "commit": git("rev-parse", "HEAD"), "started_at": _now()}
     raw = execute(workload(p), workers)
     result: dict[str, Any] = {**head, "finished_at": _now(), "environment": environment(), "raw": raw}
+    # The runs are saved first, so an error in the summary cannot lose or repeat them.
+    RESULT.parent.mkdir(parents=True, exist_ok=True)
+    RESULT.write_text(dump(result), encoding="utf-8", newline="\n")
     result["summary"] = summary(raw)
     result["gates"] = gates(result["summary"], p["acceptance"])
-    RESULT.parent.mkdir(parents=True, exist_ok=True)
     RESULT.write_text(dump(result), encoding="utf-8", newline="\n")
     return result
 
@@ -184,14 +186,16 @@ def dump(result: dict[str, Any]) -> str:
 # --- summary ------------------------------------------------------------------------------------------------
 
 
+# The stored rows hold no fault object. The scores do not use it.
+PLACEHOLDER = Fault("estop", 0, 1)
+
+
 def _score(row: dict[str, Any], strategy: str) -> Score:
     s = row["strategies"][strategy]
     match: tuple[Match, ...] = ()
     if s["detected"] is not None:
         delay = math.nan if s["delay"] is None else s["delay"]
-        m = Match(
-            Fault("none", 0, 0), s["detected"], delay, s["status"], bool(s["correct"]), bool(s["unique"])
-        )
+        m = Match(PLACEHOLDER, s["detected"], delay, s["status"], bool(s["correct"]), bool(s["unique"]))
         match = (m,)
     return Score(match, s["false_alarms"], s["clean_hours"])
 

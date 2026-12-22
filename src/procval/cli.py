@@ -16,7 +16,9 @@ def serve(a: argparse.Namespace) -> int:
     from .live import LiveSession
     from .modbus import check_host
 
-    host = check_host(a.host, bind=True)
+    # In a container the port has to listen on all addresses; compose.yaml publishes it on 127.0.0.1 only.
+    in_container = os.environ.get("PROCVAL_CONTAINER") == "1"
+    host = "0.0.0.0" if in_container else check_host(a.host)  # noqa: S104
     app = create_app(LiveSession(a.modbus_port))
     tokens = app.state.tokens
     base = f"http://127.0.0.1:{a.port}/"
@@ -87,6 +89,14 @@ def replay(a: argparse.Namespace) -> int:
     return 0
 
 
+def report(a: argparse.Namespace) -> int:
+    from .report import write
+
+    old = write(check=a.check)
+    print("\n".join(old) if old else "all generated files are up to date")
+    return int(a.check and bool(old))
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(
         prog="procval", description="Simulated two-tank process with PLC-style control"
@@ -97,7 +107,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser(
         "serve", help="start the simulator, the Modbus server and the operator screen on localhost"
     )
-    s.add_argument("--host", default="127.0.0.1", help="loopback only")
+    s.add_argument("--host", default="127.0.0.1", help="loopback address")
     s.add_argument("--port", type=int, default=8080)
     s.add_argument("--modbus-port", type=int, default=15020)
     s.set_defaults(run=serve)
@@ -122,6 +132,10 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("export-replay", help="write the recorded runs of the replay")
     s.add_argument("folder", type=Path)
     s.set_defaults(run=replay)
+
+    s = sub.add_parser("report", help="write the tables of the documentation and of the operator screen")
+    s.add_argument("--check", action="store_true", help="only check that they are up to date")
+    s.set_defaults(run=report)
 
     a = p.parse_args(argv)
     return int(a.run(a))

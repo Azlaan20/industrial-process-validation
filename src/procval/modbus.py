@@ -1,14 +1,13 @@
 """Modbus TCP: a server for the simulated field device and a client for the controller.
 
-Only loopback addresses are accepted. Inside the project's own container network the service name ``field`` is
-allowed as well. Modbus TCP has no authentication, so the port must never be reachable from another network.
+Only loopback addresses are accepted, also inside the container. Modbus TCP has no authentication, so the port must
+never be reachable from another machine.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
-import os
 import socket
 import threading
 import time
@@ -28,15 +27,10 @@ LOOPBACK = ("127.0.0.1", "localhost", "::1")
 logging.getLogger("pymodbus").setLevel(logging.CRITICAL)
 
 
-def in_container() -> bool:
-    return os.environ.get("PROCVAL_CONTAINER") == "1"
-
-
-def check_host(host: str, *, bind: bool = False) -> str:
+def check_host(host: str) -> str:
     """Refuse every address that could be a real device or could expose the server."""
-    allowed = LOOPBACK + ((("0.0.0.0",) if bind else ("field",)) if in_container() else ())  # noqa: S104
-    if host not in allowed:
-        raise ValueError(f"host {host!r} is not allowed, only {', '.join(allowed)}")
+    if host not in LOOPBACK:
+        raise ValueError(f"host {host!r} is not allowed, only {', '.join(LOOPBACK)}")
     return host
 
 
@@ -65,7 +59,7 @@ class ModbusFieldServer:
         host: str = "127.0.0.1",
         port: int = DEFAULT_PORT,
     ) -> None:
-        self.host, self.port = check_host(host, bind=True), port
+        self.host, self.port = check_host(host), port
         self._latest, self._write, self._status = latest, write, status
         self._loop: asyncio.AbstractEventLoop | None = None
         self._thread: threading.Thread | None = None

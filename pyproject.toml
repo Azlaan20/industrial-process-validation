@@ -40,7 +40,9 @@ ignore = ["RUF001", "RUF002", "RUF003", "S311"]
 max-line-length = 120
 [tool.ruff.lint.per-file-ignores]
 "src/procval/alarms.py" = ["E501"]
+"src/procval/report.py" = ["E501", "RUF028"]
 "tests/**" = ["S101", "S603", "S607", "S310"]
+"tests/test_browser.py" = ["E501", "E402"]
 "scripts/**" = ["S603", "S607", "S310"]
 
 [tool.mypy]

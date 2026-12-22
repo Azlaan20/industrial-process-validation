@@ -131,18 +131,13 @@ def test_link_without_a_server():
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "192.168.0.10", "example.com", ""])  # noqa: S104
-def test_only_loopback_is_allowed(host, monkeypatch):
-    monkeypatch.delenv("PROCVAL_CONTAINER", raising=False)
-    for bind in (True, False):
-        with pytest.raises(ValueError, match="not allowed"):
-            check_host(host, bind=bind)
-
-
-def test_container_may_bind_but_not_reach_out(monkeypatch):
-    monkeypatch.setenv("PROCVAL_CONTAINER", "1")
-    assert check_host("0.0.0.0", bind=True)  # noqa: S104
+def test_only_loopback_is_allowed(host):
     with pytest.raises(ValueError, match="not allowed"):
-        check_host("192.168.0.10")
+        check_host(host)
+    with pytest.raises(ValueError, match="not allowed"):
+        ModbusLink(host)
+    with pytest.raises(ValueError, match="not allowed"):
+        ModbusFieldServer(lambda: None, lambda w: True, host=host)
 
 
 def test_port_in_use_is_reported(plant):

@@ -75,3 +75,18 @@ def test_wilson_interval():
     lo, hi = wilson(90, 100)
     assert (lo, hi) == pytest.approx((0.8256, 0.9448), abs=1e-3)
     assert math.isnan(wilson(0, 0)[0])
+
+
+@pytest.mark.parametrize(("tc", "area", "phase", "gain"), [(12, 0.060, 68, 10.8), (8, 0.050, 65, 7.7)])
+def test_stability_margins(tc, area, phase, gain):
+    """Margins of the linear loop Kc (1 + 1/(Ti s)) exp(-theta s) / (A s), as stated in CONTROL_DESIGN.md."""
+    theta = 2.0
+    kc, ti = area / (tc + theta), 4 * (tc + theta)
+    w = np.logspace(-3, 1, 400_000)
+    s = 1j * w
+    loop = kc * (1 + 1 / (ti * s)) / (area * s)
+    angle = np.degrees(np.angle(loop)) - np.degrees(theta * w)
+    angle = np.where(np.angle(loop) > 0, angle - 360, angle)
+    assert 180 + angle[np.argmin(np.abs(np.abs(loop) - 1))] == pytest.approx(phase, abs=0.6)
+    cross = np.flatnonzero((angle[:-1] > -180) & (angle[1:] <= -180))[-1]
+    assert 1 / abs(loop[cross]) == pytest.approx(gain, abs=0.1)

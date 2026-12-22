@@ -75,6 +75,36 @@ def test_stored_summary_follows_from_the_stored_runs():
     assert ev.changed_since_freeze() == []
 
 
+def test_complete_path_on_development_seeds(tmp_path, monkeypatch):
+    """From runs to stored result, gates and tables, with a few development seeds instead of the held-out set."""
+    from procval import report
+    from procval.stochastic import CATALOGUE, REGIMES, Case, run_case
+
+    leak = next(i for i, e in enumerate(CATALOGUE) if e.kind == "leak1")
+    found, clean = run_case(Case(3, "small", leak)), run_case(Case(3, "small", -1))
+    control = ev._control(("pi_ff", 3, "small", 1.0, 1))
+    raw = {
+        "scenarios": [ev.run_scenario(next(s for s in load() if s.id == "R05"))],
+        "detection": [{**r, "regime": g} for r in (found, clean) for g in REGIMES],
+        "strength": [found],
+        "control": [{**control, "controller": k, "regime": g} for k in report.NAMES for g in REGIMES],
+        "noise": [control],
+        "poll": [control],
+        "windup": [ev._windup((a, 3)) for a in (True, False)],
+    }
+    monkeypatch.setattr(ev, "execute", lambda jobs, workers: raw)
+    monkeypatch.setattr(ev, "git", lambda *a: "" if a[0] == "status" else "0" * 40)
+    monkeypatch.setattr(ev, "changed_since_freeze", list)
+    monkeypatch.setattr(ev, "RESULT", tmp_path / "sub" / "held_out.json")
+    monkeypatch.setattr(report, "RESULT", tmp_path / "sub" / "held_out.json")
+    ev.run(1)
+    r = json.loads(ev.RESULT.read_text(encoding="utf-8"))
+    assert len(r["gates"]) == 15
+    assert r["summary"]["detection"]["combined"]["true_positives"] == 3
+    assert ev.compare(r["raw"], json.loads(json.dumps(raw)), 1e-9) == []
+    assert "Fault detection" in report.results_page()
+
+
 def test_replay_record():
     short = next(s for s in load() if s.id == "R05").model_copy(update={"id": "D04", "duration": 20})
     d = record(short)
