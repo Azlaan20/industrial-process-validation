@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two-tank process: operator screen</title>
+<meta name="description" content="Operator screen of a simulated two-tank process with recorded validation scenarios.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <div class="title"><h1>Two-tank process</h1><p id="mode" class="mode" role="status">Loading</p></div>
+  <nav aria-label="Views">
+    <button type="button" data-view="process" aria-pressed="true">Process</button>
+    <button type="button" data-view="results" aria-pressed="false">Evaluation</button>
+  </nav>
+</header>
+<main id="main">
+<noscript><p>This screen needs JavaScript.</p></noscript>
+<p id="notice" class="notice" role="alert" hidden></p>
+
+<section id="process">
+  <div class="bar" id="replaybar" hidden>
+    <label>Recorded scenario <select id="scenario"></select></label>
+    <button type="button" id="play">Play</button>
+    <label class="grow">Time <input type="range" id="seek" min="0" value="0" step="1"></label>
+    <output id="clock">0 s</output>
+    <label>Speed <select id="replayspeed"><option value="5">5×</option><option value="20" selected>20×</option><option value="60">60×</option></select></label>
+  </div>
+  <p id="scenariotext" class="muted"></p>
+
+  <div class="grid">
+    <section class="card wide" aria-labelledby="h-schema">
+      <h2 id="h-schema">Process</h2>
+      <svg id="schema" viewBox="0 0 760 380" role="img" aria-labelledby="schemadesc"><title id="schemadesc">Process schematic</title></svg>
+    </section>
+
+    <section class="card" aria-labelledby="h-state">
+      <h2 id="h-state">Controller</h2>
+      <p class="state"><span id="state">OFF</span></p>
+      <dl class="pairs" id="facts"></dl>
+      <div id="operate" hidden>
+        <div class="buttons" id="commands"></div>
+        <form id="spform" class="inline">
+          <label>Setpoint <select id="sptank"><option value="SET_SP1">Tank 1</option><option value="SET_SP2">Tank 2</option></select></label>
+          <label>Level in m <input id="spvalue" type="number" min="0.15" max="0.75" step="0.01" value="0.60" required></label>
+          <button type="submit">Set</button>
+        </form>
+        <p id="reply" class="muted" role="status"></p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-alarms">
+      <h2 id="h-alarms">Alarms</h2>
+      <ul id="alarms" class="list"></ul>
+      <h3>Interlocks</h3>
+      <ul id="interlocks" class="chips"></ul>
+    </section>
+
+    <section class="card wide" aria-labelledby="h-trend">
+      <h2 id="h-trend">Trends</h2>
+      <div id="trends"></div>
+      <h3>Timeline</h3>
+      <div id="timeline"></div>
+      <details><summary>Table of the shown moment</summary><div class="scroll"><table id="table"></table></div></details>
+    </section>
+
+    <section class="card" aria-labelledby="h-diag">
+      <h2 id="h-diag">Fault detection</h2>
+      <p id="diag"></p>
+      <div id="residuals"></div>
+      <p class="muted">Advice only. Detection never switches an output.</p>
+    </section>
+
+    <section class="card" aria-labelledby="h-comm">
+      <h2 id="h-comm">Communication</h2>
+      <dl class="pairs" id="comm"></dl>
+    </section>
+
+    <section class="card" id="simcard" aria-labelledby="h-sim" hidden>
+      <h2 id="h-sim">Simulation</h2>
+      <form id="faultform" class="stack">
+        <label>Scenario <select id="livescenario"></select></label>
+        <button type="button" id="loadscenario">Restart with this scenario</button>
+        <label>Speed <select id="livespeed"></select></label>
+        <label>Fault <select id="faultkind"></select></label>
+        <label>Sensor <select id="faulttarget"></select></label>
+        <label>Size <input id="faultsize" type="number" step="any" value="0"></label>
+        <p id="faultrange" class="muted"></p>
+        <label>Duration in s <input id="faulttime" type="number" min="1" max="600" value="60"></label>
+        <div class="buttons"><button type="submit">Inject</button><button type="button" id="clear">Clear faults</button></div>
+      </form>
+    </section>
+  </div>
+</section>
+
+<section id="results" hidden>
+  <p class="muted">All numbers come from the recorded evaluation files in the repository. They describe a simulation, not a real plant, unless a section says otherwise.</p>
+  <div id="resultbody"></div>
+</section>
+</main>
+<footer><p>Simulation for engineering education. Not a safety system and not connected to any real equipment. <a href="https://github.com/Azlaan20/industrial-process-validation">Source code</a></p></footer>
+</body>
+</html>
