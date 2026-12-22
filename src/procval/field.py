@@ -7,7 +7,7 @@ from collections import deque
 import numpy as np
 
 from .faults import Injector
-from .physics import PlantParams, PlantState, flows, PlantInputs
+from .physics import PlantInputs, PlantParams, PlantState, flows
 from .registers import FrameError, decode_output, encode_input
 from .signals import LEVEL_HH, RESERVOIR_LL, SIGNALS, InputFrame, OutputFrame, Switches
 
@@ -77,7 +77,9 @@ class FieldDevice:
             return 0.0, 0.0
         return self.output.pump, self.output.valve
 
-    def sample(self, t: float, dt: float, p: PlantParams, s: PlantState, u: PlantInputs, estop: bool) -> list[int]:
+    def sample(
+        self, t: float, dt: float, p: PlantParams, s: PlantState, u: PlantInputs, estop: bool
+    ) -> list[int]:
         f = flows(p, s, u)
         truth = (s.h1, s.h2, f.q_in, f.q12, f.q_out, f.pressure, s.speed, s.valve)
         values, ok = self.sensors.read(t, dt, truth)

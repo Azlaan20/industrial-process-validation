@@ -46,7 +46,9 @@ class Scenario(Strict):
     id: str
     title: str
     group: Literal["development", "tuning", "held_out"]
-    category: Literal["normal", "disturbance", "sensor", "actuator", "communication", "software", "access", "combined"]
+    category: Literal[
+        "normal", "disturbance", "sensor", "actuator", "communication", "software", "access", "combined"
+    ]
     duration: float = Field(gt=0, le=3600)
     seed: int
     controller: str = "pi_ff"
@@ -62,7 +64,13 @@ class Scenario(Strict):
     def config(self) -> RunConfig:
         own = tuple(TimedCommand(c.t, Command[c.do], c.value, Role(c.role)) for c in self.commands)
         faults = tuple(
-            Fault(f.kind, f.start, f.end, leak_area(f.magnitude) if f.kind.startswith("leak") else f.magnitude, f.target)
+            Fault(
+                f.kind,
+                f.start,
+                f.end,
+                leak_area(f.magnitude) if f.kind.startswith("leak") else f.magnitude,
+                f.target,
+            )
             for f in self.faults
         )
         return RunConfig(
@@ -109,7 +117,9 @@ def _index(tr: Trace, t: float) -> int:
 
 def _first(times: list[float], a: dict[str, Any]) -> tuple[bool, str]:
     hits = [t for t in times if a["after"] - 0.05 <= t <= a["after"] + a["within"] + 0.05]
-    return bool(hits), f"at {hits[0]:.1f} s" if hits else f"not in the window; seen at {[round(t, 1) for t in times][:4]}"
+    return bool(
+        hits
+    ), f"at {hits[0]:.1f} s" if hits else f"not in the window; seen at {[round(t, 1) for t in times][:4]}"
 
 
 @checker
@@ -223,7 +233,10 @@ def historian(sim: Simulation, tr: Trace, a: dict[str, Any]) -> tuple[bool, str]
         return False, "no historian"
     c = h.counters
     ok = c["dropped"] == 0 and c["duplicate"] == 0 and c["refused"] == 0 and h.count() >= a["min_records"]
-    return ok, f"{h.count()} stored, {c['dropped']} dropped, {c['duplicate']} duplicate, {c['refused']} refused"
+    return (
+        ok,
+        f"{h.count()} stored, {c['dropped']} dropped, {c['duplicate']} duplicate, {c['refused']} refused",
+    )
 
 
 @checker

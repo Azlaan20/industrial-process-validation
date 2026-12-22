@@ -78,7 +78,9 @@ class LevelController:
         else:
             # Same design, divided by the slope of the actuator curves at the nominal point.
             slope1 = (m.pump_flow(t.nominal_pump + 0.01) - m.pump_flow(t.nominal_pump - 0.01)) / 0.02
-            slope2 = (m.valve_flow(t.nominal_valve + 0.01, 0.2) - m.valve_flow(t.nominal_valve - 0.01, 0.2)) / 0.02
+            slope2 = (
+                m.valve_flow(t.nominal_valve + 0.01, 0.2) - m.valve_flow(t.nominal_valve - 0.01, 0.2)
+            ) / 0.02
             integral = kind == "pi"
             self.pi1 = PI(kc1 / slope1, ti1 if integral else 0.0, 0.0, 1.0, anti_windup)
             self.pi2 = PI(kc2 / slope2, ti2 if integral else 0.0, 0.0, 1.0, anti_windup)

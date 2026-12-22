@@ -54,7 +54,11 @@ class Fault:
     @staticmethod
     def from_dict(d: dict[str, Any]) -> Fault:
         return Fault(
-            str(d["kind"]), float(d["start"]), float(d["end"]), float(d.get("magnitude", 0)), str(d.get("target", ""))
+            str(d["kind"]),
+            float(d["start"]),
+            float(d["end"]),
+            float(d.get("magnitude", 0)),
+            str(d.get("target", "")),
         )
 
 
@@ -65,7 +69,9 @@ class Injector:
         self.faults = tuple(faults)
         self._rng = rng
         self._frozen: dict[Fault, float] = {}
-        self._sensor = {t: tuple(f for f in self.faults if f.target == t and f.kind in SENSOR_KINDS) for t in TAGS}
+        self._sensor = {
+            t: tuple(f for f in self.faults if f.target == t and f.kind in SENSOR_KINDS) for t in TAGS
+        }
 
     def active(self, t: float, kind: str) -> Fault | None:
         for f in self.faults:

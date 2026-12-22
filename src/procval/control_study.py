@@ -79,7 +79,11 @@ def max_nan(a: float, b: float) -> float:
 
 def run_windup(anti_windup: bool, seed: int = 1) -> dict[str, Any]:
     """Large setpoint step that drives the pump to its limit for a long time."""
-    commands = (*START_UP, TimedCommand(5.0, Command.SET_SP1, 0.35), TimedCommand(250.0, Command.SET_SP1, 0.75))
+    commands = (
+        *START_UP,
+        TimedCommand(5.0, Command.SET_SP1, 0.35),
+        TimedCommand(250.0, Command.SET_SP1, 0.75),
+    )
     sim = Simulation(RunConfig(duration=520, seed=seed, anti_windup=anti_windup, commands=commands))
     tr = sim.run()
     r = step_response(tr["t"], tr["true_h1"], 250.0, 520.0, 0.75)

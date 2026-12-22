@@ -51,7 +51,9 @@ def step_response(t: np.ndarray, y: np.ndarray, t0: float, t1: float, target: fl
     return StepResponse(rise, settling, over, float(np.mean(yy[tt > tt[-1] - 30]) - target))
 
 
-def recovery_time(t: np.ndarray, y: np.ndarray, t0: float, t1: float, target: float, band: float = 0.005) -> float:
+def recovery_time(
+    t: np.ndarray, y: np.ndarray, t0: float, t1: float, target: float, band: float = 0.005
+) -> float:
     """Time after a disturbance at t0 until the level stays inside the band. NaN: not within the window."""
     window = (t >= t0) & (t < t1)
     outside = np.flatnonzero(np.abs(y[window] - target) > band)
@@ -97,7 +99,9 @@ class Score:
     clean_hours: float  # observed time in which an event counts as false
 
 
-def score_events(events: Sequence[Event], faults: Iterable[Fault], duration: float, window: float = 120.0) -> Score:
+def score_events(
+    events: Sequence[Event], faults: Iterable[Fault], duration: float, window: float = 120.0
+) -> Score:
     """Match events to faults.
 
     A fault is detected when an event starts between its start and the earlier of its end and ``window`` seconds
@@ -165,7 +169,8 @@ def summarise(scores: Sequence[Score]) -> dict[str, float]:
         "delay_p95": float(np.quantile(delays, 0.95)) if len(delays) else math.nan,
         "cause_correct": sum(x.correct for x in m) / tp if tp else math.nan,
         "cause_unique_correct": sum(x.correct and x.unique for x in m) / tp if tp else math.nan,
-        "wrong_isolation": sum(x.detected and x.status == Status.ISOLATED.value and not x.correct for x in m) / tp
+        "wrong_isolation": sum(x.detected and x.status == Status.ISOLATED.value and not x.correct for x in m)
+        / tp
         if tp
         else math.nan,
     }

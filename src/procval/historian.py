@@ -50,7 +50,15 @@ def records(img: Image, state: str, alarms: int) -> Iterator[Record]:
     age = round(img.age * 1000)
     for s in SIGNALS:
         yield Record(
-            round(img.t * 1000), img.seq, s.tag, img.values[s.tag], s.unit, int(img.quality[s.tag]), age, state, alarms
+            round(img.t * 1000),
+            img.seq,
+            s.tag,
+            img.values[s.tag],
+            s.unit,
+            int(img.quality[s.tag]),
+            age,
+            state,
+            alarms,
         )
 
 
@@ -89,7 +97,10 @@ class Historian:
     def flush(self) -> None:
         if not self.available or not self.buffer:
             return
-        rows = [(r.seq, r.tag, r.t_ms, r.value, r.unit, r.quality, r.age_ms, r.state, r.alarms) for r in self.buffer]
+        rows = [
+            (r.seq, r.tag, r.t_ms, r.value, r.unit, r.quality, r.age_ms, r.state, r.alarms)
+            for r in self.buffer
+        ]
         before = self.db.total_changes
         with self.db:  # one transaction: all or nothing
             self.db.executemany("INSERT OR IGNORE INTO samples VALUES (?,?,?,?,?,?,?,?,?)", rows)
@@ -101,7 +112,8 @@ class Historian:
     def event(self, t: float, kind: str, **detail: object) -> None:
         with self.db:
             self.db.execute(
-                "INSERT INTO events(t_ms, kind, detail) VALUES (?,?,?)", (round(t * 1000), kind, json.dumps(detail))
+                "INSERT INTO events(t_ms, kind, detail) VALUES (?,?,?)",
+                (round(t * 1000), kind, json.dumps(detail)),
             )
 
     def count(self) -> int:
