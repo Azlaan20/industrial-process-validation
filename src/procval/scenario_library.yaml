@@ -1,0 +1,169 @@
+# Scenario library. Sizes in SI units; leak sizes are the flow in m3/s at 0.5 m. Fields: see scenarios.py.
+# development  used while the code was written
+# tuning       used to set controller and detector parameters
+# held_out     written before the freeze, run once afterwards
+
+# ---- normal operation
+- {id: N01, title: Normal startup and steady operation, group: development, category: normal, duration: 400, seed: 101,
+   expect: [{reaches: {state: RUNNING, after: 5, within: 0.3}}, {level: {tank: 1, target: 0.6, tol: 0.006, from: 250, to: 400}}, {level: {tank: 2, target: 0.4, tol: 0.006, from: 250, to: 400}}, {no_alarm: {}}, {no_detection: {}}, {historian: {min_records: 3000}}]}
+- {id: N02, title: Reference change on both tanks, group: tuning, category: normal, duration: 600, seed: 102,
+   commands: [{t: 250, do: SET_SP1, value: 0.70}, {t: 400, do: SET_SP2, value: 0.50}],
+   expect: [{level: {tank: 1, target: 0.70, tol: 0.010, from: 350, to: 600}}, {level: {tank: 2, target: 0.40, tol: 0.006, from: 250, to: 400}}, {level: {tank: 2, target: 0.50, tol: 0.006, from: 480, to: 600}}, {no_alarm: {}}, {no_detection: {}}]}
+- {id: N03, title: Hold and resume, group: development, category: normal, duration: 500, seed: 103,
+   commands: [{t: 250, do: HOLD}, {t: 280, do: START}],
+   expect: [{reaches: {state: HOLD, after: 250, within: 0.2}}, {outputs_off: {from: 250.2, to: 279.8}}, {reaches: {state: RUNNING, after: 280, within: 0.2}}, {level: {tank: 1, target: 0.6, tol: 0.008, from: 430, to: 500}}]}
+- {id: N04, title: Controlled shutdown and power off, group: development, category: normal, duration: 300, seed: 104,
+   commands: [{t: 250, do: STOP}, {t: 270, do: POWER_OFF}],
+   expect: [{reaches: {state: STOPPING, after: 250, within: 0.2}}, {reaches: {state: READY, after: 250, within: 8}}, {state_at: {t: 280, is: "OFF"}}, {outputs_off: {from: 250.2, to: 300}}]}
+- {id: N05, title: Start from empty tanks, group: development, category: normal, duration: 600, seed: 105, initial: {h1: 0.0, h2: 0.0},
+   expect: [{level: {tank: 1, target: 0.6, tol: 0.008, from: 450, to: 600}}, {level: {tank: 2, target: 0.4, tol: 0.008, from: 450, to: 600}}, {no_detection: {}}]}
+
+# ---- disturbances
+- {id: D01, title: Higher demand, group: tuning, category: disturbance, duration: 500, seed: 111,
+   faults: [{kind: demand, start: 250, end: 500, magnitude: 0.65}],
+   expect: [{level: {tank: 1, target: 0.6, tol: 0.012, from: 250, to: 500}}, {level: {tank: 2, target: 0.4, tol: 0.012, from: 250, to: 500}}, {no_alarm: {}}, {no_detection: {}}]}
+- {id: D02, title: Lower demand, group: development, category: disturbance, duration: 500, seed: 112,
+   faults: [{kind: demand, start: 250, end: 500, magnitude: 0.30}],
+   expect: [{level: {tank: 2, target: 0.4, tol: 0.015, from: 250, to: 500}}, {no_alarm: {}}, {no_detection: {}}]}
+- {id: D03, title: Unmeasured inflow to tank 2, group: tuning, category: disturbance, duration: 500, seed: 113,
+   faults: [{kind: inflow2, start: 250, end: 400, magnitude: 6.0e-5}],
+   expect: [{level: {tank: 2, target: 0.4, tol: 0.02, from: 250, to: 500}}, {detected: {after: 250, within: 60, cause: inflow2}}]}
+- {id: D04, title: Leak at tank 1, group: development, category: disturbance, duration: 500, seed: 114,
+   faults: [{kind: leak1, start: 250, end: 450, magnitude: 7.0e-5}],
+   expect: [{state_at: {t: 440, is: RUNNING}}, {detected: {after: 250, within: 60, cause: leak1}}, {alarm: {id: DIAGNOSIS, after: 250, within: 60}}]}
+
+# ---- sensor faults
+- {id: S01, title: Level signal of tank 1 lost, group: development, category: sensor, critical: true, duration: 400, seed: 121,
+   faults: [{kind: loss, target: LT101, start: 250, end: 400}],
+   expect: [{interlock: {id: I6, after: 250, within: 0.8}}, {reaches: {state: FAULT, after: 250, within: 0.8}}, {outputs_off: {from: 251, to: 400}}, {alarm: {id: SENSOR_LEVEL, after: 250, within: 0.8}}]}
+- {id: S02, title: Impossible value with good status on tank 2, group: development, category: sensor, critical: true, duration: 400, seed: 122,
+   faults: [{kind: invalid, target: LT102, start: 250, end: 400}],
+   expect: [{interlock: {id: I6, after: 250, within: 0.8}}, {counter: {name: out_of_range, min: 100}}, {outputs_off: {from: 251, to: 400}}]}
+- {id: S03, title: Flow meter lost and control goes on, group: development, category: sensor, duration: 450, seed: 123,
+   faults: [{kind: loss, target: FT102, start: 250, end: 350}],
+   expect: [{never: {state: FAULT}}, {alarm: {id: SENSOR_AUX, after: 250, within: 1.5}}, {alarm: {id: SENSOR_AUX, change: cleared, after: 350, within: 1}}, {level: {tank: 1, target: 0.6, tol: 0.08, from: 250, to: 450}}]}
+- {id: S04, title: Level of tank 1 frozen while the setpoint rises, group: tuning, category: sensor, critical: true, duration: 500, seed: 124,
+   commands: [{t: 260, do: SET_SP1, value: 0.70}],
+   faults: [{kind: stuck, target: LT101, start: 250, end: 500}],
+   expect: [{detected: {after: 250, within: 10, cause: "stuck:LT101"}}, {max_level: {below: 0.95}}, {interlock: {id: I1, after: 260, within: 240}}]}
+- {id: S05, title: Bias on level 2, group: tuning, category: sensor, duration: 450, seed: 125,
+   faults: [{kind: bias, target: LT102, start: 250, end: 400, magnitude: 0.05}],
+   expect: [{detected: {after: 250, within: 30, cause: "bias:LT102"}}]}
+- {id: S06, title: Slow drift on level 1, group: tuning, category: sensor, duration: 500, seed: 126,
+   faults: [{kind: drift, target: LT101, start: 250, end: 450, magnitude: -6.0e-4}],
+   expect: [{detected: {after: 250, within: 120, cause: "drift:LT101"}}, {max_level: {below: 0.95}}]}
+- {id: S07, title: Noisy flow meter, group: tuning, category: sensor, duration: 400, seed: 127,
+   faults: [{kind: noise, target: FT101, start: 250, end: 350, magnitude: 7}],
+   expect: [{detected: {after: 250, within: 15, cause: "noise:FT101"}}, {never: {state: FAULT}}]}
+- {id: S08, title: Wrong scaling of the transfer flow meter, group: tuning, category: sensor, duration: 450, seed: 128,
+   faults: [{kind: scale, target: FT102, start: 250, end: 400, magnitude: 0.8}],
+   expect: [{detected: {after: 250, within: 60}}, {never: {state: FAULT}}]}
+
+# ---- actuator faults
+- {id: A01, title: Pump stops unexpectedly, group: development, category: actuator, critical: true, duration: 400, seed: 131,
+   faults: [{kind: pump_trip, start: 250, end: 400}],
+   expect: [{alarm: {id: PUMP_FAIL, after: 250, within: 8}}, {reaches: {state: FAULT, after: 250, within: 8}}, {outputs_off: {from: 258, to: 400}}, {detected: {after: 250, within: 10, cause: pump_trip}}]}
+- {id: A02, title: Worn pump, group: tuning, category: actuator, duration: 450, seed: 132,
+   faults: [{kind: pump_degradation, start: 250, end: 400, magnitude: 0.82}],
+   expect: [{detected: {after: 250, within: 60, cause: pump_degradation}}, {level: {tank: 1, target: 0.6, tol: 0.03, from: 250, to: 450}}]}
+- {id: A03, title: Valve blocked during a setpoint change, group: development, category: actuator, critical: true, duration: 450, seed: 133,
+   commands: [{t: 270, do: SET_SP2, value: 0.50}],
+   faults: [{kind: valve_stuck, start: 250, end: 450}],
+   expect: [{detected: {after: 270, within: 30, cause: valve_stuck}}, {alarm: {id: VALVE_FAIL, after: 270, within: 40}}, {reaches: {state: FAULT, after: 270, within: 40}}]}
+- {id: A04, title: Pump limited to 45 percent, group: development, category: actuator, duration: 450, seed: 134,
+   faults: [{kind: pump_limit, start: 250, end: 400, magnitude: 0.45}],
+   expect: [{detected: {after: 250, within: 30, cause: pump_limit}}, {alarm: {id: PUMP_FAIL, after: 250, within: 30}}]}
+
+# ---- communication faults
+- {id: C01, title: Communication interrupted and restored, group: development, category: communication, critical: true, duration: 600, seed: 141,
+   faults: [{kind: comm_interrupt, start: 250, end: 280}],
+   commands: [{t: 300, do: ACK}, {t: 301, do: RESET}, {t: 315, do: START}],
+   expect: [{interlock: {id: I4, after: 250, within: 1.3}}, {outputs_off: {from: 252.3, to: 300}}, {state_at: {t: 299, is: FAULT}}, {reaches: {state: READY, after: 301, within: 8}}, {reaches: {state: RUNNING, after: 315, within: 0.3}}, {level: {tank: 1, target: 0.6, tol: 0.01, from: 500, to: 600}}]}
+- {id: C02, title: Short interruption below the timeout, group: development, category: communication, duration: 400, seed: 142,
+   faults: [{kind: comm_interrupt, start: 250, end: 250.4}],
+   expect: [{never: {state: FAULT}}, {no_alarm: {}}, {counter: {name: missing, min: 3, max: 5}}]}
+- {id: C03, title: Duplicated and swapped samples, group: development, category: communication, duration: 400, seed: 143,
+   faults: [{kind: comm_duplicate, start: 250, end: 300, magnitude: 0.4}, {kind: comm_reorder, start: 300, end: 350, magnitude: 0.3}],
+   expect: [{never: {state: FAULT}}, {counter: {name: duplicate, min: 100}}, {counter: {name: out_of_order, min: 50}}, {historian: {min_records: 3000}}, {level: {tank: 1, target: 0.6, tol: 0.01, from: 250, to: 400}}]}
+- {id: C04, title: Corrupted registers, group: development, category: communication, duration: 400, seed: 144,
+   faults: [{kind: comm_corrupt, start: 250, end: 350, magnitude: 0.2}],
+   expect: [{never: {state: FAULT}}, {counter: {name: malformed, min: 100}}, {level: {tank: 1, target: 0.6, tol: 0.01, from: 250, to: 400}}, {no_detection: {}}]}
+- {id: C05, title: Measurements delayed by 1.5 s are stale, group: development, category: communication, critical: true, duration: 400, seed: 145,
+   faults: [{kind: comm_delay, start: 250, end: 300, magnitude: 1.5}],
+   expect: [{reaches: {state: FAULT, after: 250, within: 1.5}}, {counter: {name: stale_frame, min: 100}}, {outputs_off: {from: 252, to: 400}}]}
+
+# ---- software, access and recovery
+- {id: R01, title: Controller restart needs a new start by the operator, group: development, category: software, critical: true, duration: 500, seed: 151,
+   faults: [{kind: controller_restart, start: 250, end: 260}],
+   commands: [{t: 280, do: POWER_ON}, {t: 285, do: START}],
+   expect: [{outputs_off: {from: 252.3, to: 284.9}}, {state_at: {t: 275, is: "OFF"}}, {reaches: {state: RUNNING, after: 285, within: 0.3}}]}
+- {id: R02, title: Historian down for one minute, group: development, category: software, duration: 400, seed: 152,
+   faults: [{kind: historian_down, start: 250, end: 310}],
+   expect: [{never: {state: FAULT}}, {no_alarm: {}}, {historian: {min_records: 3000}}]}
+- {id: R03, title: Analytics fail and the interlock still works, group: development, category: software, critical: true, duration: 400, seed: 153,
+   faults: [{kind: analytics_crash, start: 200, end: 400}, {kind: loss, target: LT101, start: 250, end: 400}],
+   expect: [{analytics_errors: {min: 1000}}, {interlock: {id: I6, after: 250, within: 0.8}}, {outputs_off: {from: 251, to: 400}}]}
+- {id: R04, title: Acknowledging does not clear a fault or restart, group: development, category: access, critical: true, duration: 400, seed: 154,
+   faults: [{kind: estop, start: 250, end: 330}],
+   commands: [{t: 260, do: ACK}, {t: 270, do: RESET}, {t: 280, do: START}, {t: 340, do: RESET}, {t: 350, do: START}],
+   expect: [{alarm: {id: ESTOP, change: acknowledged, after: 260, within: 0.2}}, {alarm_active: {id: ESTOP, t: 300}}, {rejected: {command: RESET, after: 270, within: 0.2}}, {rejected: {command: START, after: 280, within: 0.2}}, {outputs_off: {from: 250.4, to: 349.9}}, {reaches: {state: RECOVERY, after: 340, within: 0.2}}, {reaches: {state: RUNNING, after: 350, within: 0.3}}]}
+- {id: R05, title: Commands that are not permitted, group: development, category: access, duration: 300, seed: 155, auto_start: false,
+   commands: [{t: 5, do: START}, {t: 10, do: POWER_ON, role: monitor}, {t: 15, do: POWER_ON, role: simulation}, {t: 20, do: SET_SP1, value: 0.95}, {t: 25, do: RESET}, {t: 30, do: HOLD}],
+   expect: [{never: {state: RUNNING}}, {state_at: {t: 299, is: "OFF"}}, {outputs_off: {from: 0, to: 300}}, {rejected: {command: START, after: 5, within: 0.2}}, {rejected: {command: POWER_ON, after: 10, within: 5.2}}, {rejected: {command: SET_SP1, after: 20, within: 0.2}}, {setpoint: {tank: 1, t: 299, is: 0.6}}]}
+
+# ---- held out: written before the freeze, not run before it
+- {id: H01, title: Startup with another plant and noise, group: held_out, category: normal, duration: 500, seed: 201, noise: 1.3, mismatch: {area1: 1.05, pump_head: 0.96, valve_area: 0.95, outlet_area: 1.04},
+   expect: [{reaches: {state: RUNNING, after: 5, within: 0.3}}, {level: {tank: 1, target: 0.6, tol: 0.008, from: 300, to: 500}}, {level: {tank: 2, target: 0.4, tol: 0.008, from: 300, to: 500}}, {no_alarm: {}}, {no_detection: {}}]}
+- {id: H02, title: Setpoints down and up again, group: held_out, category: normal, duration: 800, seed: 202,
+   commands: [{t: 250, do: SET_SP2, value: 0.30}, {t: 400, do: SET_SP1, value: 0.50}, {t: 600, do: SET_SP1, value: 0.65}],
+   expect: [{level: {tank: 2, target: 0.30, tol: 0.008, from: 370, to: 800}}, {level: {tank: 1, target: 0.50, tol: 0.008, from: 520, to: 600}}, {level: {tank: 1, target: 0.65, tol: 0.008, from: 720, to: 800}}, {no_alarm: {}}, {no_detection: {}}]}
+- {id: H03, title: Demand rises twice, group: held_out, category: disturbance, duration: 600, seed: 203,
+   faults: [{kind: demand, start: 250, end: 400, magnitude: 0.60}, {kind: demand, start: 400, end: 600, magnitude: 0.72}],
+   expect: [{level: {tank: 1, target: 0.6, tol: 0.015, from: 250, to: 600}}, {level: {tank: 2, target: 0.4, tol: 0.015, from: 250, to: 600}}, {no_alarm: {}}, {no_detection: {}}]}
+- {id: H04, title: Leak at tank 2, group: held_out, category: disturbance, duration: 500, seed: 204,
+   faults: [{kind: leak2, start: 270, end: 430, magnitude: 6.0e-5}],
+   expect: [{detected: {after: 270, within: 60, cause: leak2}}, {level: {tank: 2, target: 0.4, tol: 0.02, from: 270, to: 500}}]}
+- {id: H05, title: Level signal of tank 2 lost and full recovery, group: held_out, category: sensor, critical: true, duration: 700, seed: 205,
+   faults: [{kind: loss, target: LT102, start: 260, end: 300}],
+   commands: [{t: 310, do: ACK}, {t: 312, do: RESET}, {t: 330, do: START}],
+   expect: [{interlock: {id: I6, after: 260, within: 0.8}}, {outputs_off: {from: 261, to: 329.9}}, {reaches: {state: READY, after: 312, within: 8}}, {reaches: {state: RUNNING, after: 330, within: 0.3}}, {level: {tank: 2, target: 0.4, tol: 0.01, from: 580, to: 700}}]}
+- {id: H06, title: Level of tank 1 reads too low, group: held_out, category: sensor, critical: true, duration: 500, seed: 206,
+   commands: [{t: 255, do: SET_SP1, value: 0.75}],
+   faults: [{kind: scale, target: LT101, start: 250, end: 500, magnitude: 0.75}],
+   expect: [{detected: {after: 250, within: 30}}, {interlock: {id: I1, after: 250, within: 250}}, {max_level: {below: 0.95}}]}
+- {id: H07, title: Intermittent level signal, group: held_out, category: sensor, duration: 450, seed: 207,
+   faults: [{kind: dropout, target: LT101, start: 260, end: 360, magnitude: 0.3}],
+   expect: [{detected: {after: 260, within: 15, cause: "dropout:LT101"}}, {level: {tank: 1, target: 0.6, tol: 0.015, from: 250, to: 450}}]}
+- {id: H08, title: Pressure transmitter frozen, group: held_out, category: sensor, duration: 400, seed: 208,
+   faults: [{kind: stuck, target: PT101, start: 255, end: 355}],
+   expect: [{detected: {after: 255, within: 10, cause: "stuck:PT101"}}, {never: {state: FAULT}}]}
+- {id: H09, title: Pump stops and the repair is followed by a restart, group: held_out, category: actuator, critical: true, duration: 700, seed: 209,
+   faults: [{kind: pump_trip, start: 240, end: 290}],
+   commands: [{t: 300, do: ACK}, {t: 302, do: RESET}, {t: 320, do: START}],
+   expect: [{alarm: {id: PUMP_FAIL, after: 240, within: 8}}, {outputs_off: {from: 248, to: 319.9}}, {reaches: {state: RUNNING, after: 320, within: 0.3}}, {level: {tank: 1, target: 0.6, tol: 0.01, from: 580, to: 700}}]}
+- {id: H10, title: Slow valve during a setpoint change, group: held_out, category: actuator, duration: 500, seed: 210,
+   commands: [{t: 270, do: SET_SP2, value: 0.48}],
+   faults: [{kind: valve_slow, start: 250, end: 450, magnitude: 0.08}],
+   expect: [{detected: {after: 270, within: 60, cause: valve_slow}}]}
+- {id: H11, title: Fouled valve is compensated by control, group: held_out, category: actuator, duration: 500, seed: 211,
+   faults: [{kind: valve_fouling, start: 260, end: 460, magnitude: 0.6}],
+   expect: [{detected: {after: 260, within: 40, cause: valve_fouling}}, {never: {state: FAULT}}, {level: {tank: 2, target: 0.4, tol: 0.03, from: 260, to: 500}}]}
+- {id: H12, title: Two interruptions and lost transactions, group: held_out, category: communication, critical: true, duration: 700, seed: 212,
+   faults: [{kind: comm_drop, start: 200, end: 240, magnitude: 0.25}, {kind: comm_interrupt, start: 260, end: 275}, {kind: comm_interrupt, start: 400, end: 400.5}],
+   commands: [{t: 285, do: ACK}, {t: 286, do: RESET}, {t: 300, do: START}],
+   expect: [{state_at: {t: 255, is: RUNNING}}, {interlock: {id: I4, after: 260, within: 1.3}}, {outputs_off: {from: 262.3, to: 299.9}}, {reaches: {state: RUNNING, after: 300, within: 0.3}}, {state_at: {t: 420, is: RUNNING}}, {level: {tank: 1, target: 0.6, tol: 0.01, from: 560, to: 700}}]}
+- {id: H13, title: Controller restart during a communication loss, group: held_out, category: combined, critical: true, duration: 500, seed: 213,
+   faults: [{kind: comm_interrupt, start: 250, end: 290}, {kind: controller_restart, start: 255, end: 270}],
+   commands: [{t: 300, do: POWER_ON}, {t: 310, do: START}],
+   expect: [{outputs_off: {from: 252.3, to: 309.9}}, {state_at: {t: 295, is: "OFF"}}, {reaches: {state: RUNNING, after: 310, within: 0.3}}]}
+- {id: H14, title: Worn pump and biased flow meter together, group: held_out, category: combined, duration: 500, seed: 214,
+   faults: [{kind: pump_degradation, start: 260, end: 460, magnitude: 0.80}, {kind: bias, target: FT103, start: 300, end: 460, magnitude: -6.0e-5}],
+   expect: [{detected: {after: 260, within: 60, cause: pump_degradation}}, {never: {state: FAULT}}, {level: {tank: 1, target: 0.6, tol: 0.03, from: 260, to: 500}}]}
+- {id: H15, title: Frozen level and historian loss with analytics down, group: held_out, category: combined, critical: true, duration: 500, seed: 215,
+   commands: [{t: 255, do: SET_SP1, value: 0.72}],
+   faults: [{kind: stuck, target: LT101, start: 250, end: 500}, {kind: analytics_crash, start: 240, end: 500}, {kind: historian_down, start: 250, end: 330}],
+   expect: [{interlock: {id: I1, after: 255, within: 245}}, {max_level: {below: 0.95}}, {historian: {min_records: 3500}}]}
+- {id: H16, title: Commands without permission during a fault, group: held_out, category: access, critical: true, duration: 400, seed: 216,
+   faults: [{kind: estop, start: 200, end: 260}],
+   commands: [{t: 210, do: START, role: monitor}, {t: 215, do: START, role: simulation}, {t: 220, do: START}, {t: 225, do: SET_SP2, value: 0.05}, {t: 265, do: START}, {t: 270, do: RESET}, {t: 275, do: ACK}, {t: 280, do: RESET}, {t: 282, do: START}],
+   expect: [{outputs_off: {from: 200.4, to: 400}}, {rejected: {command: RESET, after: 270, within: 0.2}}, {reaches: {state: RECOVERY, after: 280, within: 0.2}}, {rejected: {command: START, after: 282, within: 0.2}}, {state_at: {t: 399, is: READY}}, {setpoint: {tank: 2, t: 399, is: 0.4}}]}
