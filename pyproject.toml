@@ -1,0 +1,65 @@
+[project]
+name = "industrial-process-validation"
+version = "1.0.0"
+description = "Simulated two-tank process with PLC-style control, Modbus TCP, fault injection, fault detection and a frozen validation protocol"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Azlaan Ranjha" }]
+requires-python = ">=3.11,<3.15"
+dependencies = [
+  "fastapi>=0.115",
+  "numpy>=2.0",
+  "pydantic>=2.9",
+  "pymodbus>=3.11,<4",
+  "pyyaml>=6.0",
+  "uvicorn>=0.32",
+]
+
+[project.scripts]
+procval = "procval.cli:main"
+
+[dependency-groups]
+dev = ["httpx>=0.27", "matplotlib>=3.9", "mypy>=1.13", "pip-audit>=2.7", "pytest>=8.3", "pytest-cov>=6", "pytest-xdist>=3.6", "ruff>=0.8", "types-pyyaml>=6", "zizmor>=1.0", "scipy>=1.13"]
+browser = ["playwright>=1.55"]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/procval"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "PT", "C4"]
+ignore = ["RUF001", "RUF002", "RUF003", "S311"]
+[tool.ruff.lint.pycodestyle]
+max-line-length = 120
+[tool.ruff.lint.per-file-ignores]
+"src/procval/alarms.py" = ["E501"]
+"src/procval/report.py" = ["E501", "RUF028"]
+"tests/**" = ["S101", "S603", "S607", "S310"]
+"tests/test_browser.py" = ["E501", "E402"]
+"scripts/**" = ["S603", "S607", "S310"]
+
+[tool.mypy]
+files = ["src", "scripts"]
+strict = true
+[[tool.mypy.overrides]]
+module = ["matplotlib.*", "scipy.*"]
+ignore_missing_imports = true
+[[tool.mypy.overrides]]
+module = "procval.modbus"
+disallow_untyped_calls = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+markers = ["browser: needs Chromium", "network: real TCP sockets on localhost"]
+
+[tool.coverage.run]
+source = ["procval"]
+branch = true

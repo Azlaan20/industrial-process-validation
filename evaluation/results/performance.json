@@ -1,0 +1,89 @@
+{
+ "environment": {
+  "python": "3.12.7",
+  "system": "Windows-11",
+  "machine": "AMD64",
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "logical_cpus": 12,
+  "packages": {
+   "numpy": "2.5.5",
+   "pymodbus": "3.16.3",
+   "fastapi": "0.168.4",
+   "pydantic": "2.14.4"
+  }
+ },
+ "scan": {
+  "controller_scan_ms": {
+   "samples": 6000,
+   "median": 0.0803,
+   "p95": 0.1154,
+   "p99": 0.1763,
+   "max": 0.4226
+  },
+  "controller_and_detection_ms": {
+   "samples": 6000,
+   "median": 0.1344,
+   "p95": 0.1933,
+   "p99": 0.2877,
+   "max": 0.5639
+  },
+  "simulated_s_per_wall_s": 345.7,
+  "scans_per_wall_s": 3457
+ },
+ "modbus": {
+  "read_round_trip_ms": {
+   "samples": 3000,
+   "median": 0.3753,
+   "p95": 0.4869,
+   "p99": 0.6003,
+   "max": 0.9836
+  },
+  "whole_cycle_with_simulation_ms": {
+   "samples": 3000,
+   "median": 1.0838,
+   "p95": 1.34,
+   "p99": 1.5827,
+   "max": 6.9718
+  },
+  "recovery_after_interruption_s": {
+   "samples": 5,
+   "median": 0.0134,
+   "p95": 0.027,
+   "p99": 0.0279,
+   "max": 0.0282
+  },
+  "refused": 0
+ },
+ "peak_memory_mb": 54.3,
+ "memory_growth_20min_kb": 77.3,
+ "gates": [
+  {
+   "gate": "Scan with detection, 95 %, ms",
+   "value": 0.1933,
+   "relation": "<=",
+   "limit": 10,
+   "met": true
+  },
+  {
+   "gate": "Modbus read, median, ms",
+   "value": 0.3753,
+   "relation": "<=",
+   "limit": 5,
+   "met": true
+  },
+  {
+   "gate": "Recovery of the link, longest, s",
+   "value": 0.0282,
+   "relation": "<=",
+   "limit": 0.5,
+   "met": true
+  },
+  {
+   "gate": "Peak memory, MB",
+   "value": 54.3,
+   "relation": "<=",
+   "limit": 300,
+   "met": true
+  }
+ ]
+}

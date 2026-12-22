@@ -1,0 +1,36 @@
+# Evaluation protocol. Fixed and committed before the held-out set was run for the first time.
+# Development used the seeds 1 to 99, the held-out runs use the seeds below. The two sets share no seed.
+
+detection:        # every fault type with every seed, plus fault-free runs in each regime
+  first_seed: 1000
+  seeds: 24
+control:          # every controller with every seed and mismatch regime
+  first_seed: 1000
+  seeds: 20
+  controllers: [open_loop, on_off, p, pi, pi_ff]
+sensitivity:      # descriptive, no limits
+  first_seed: 2000
+  seeds: 10
+  strengths: [0.25, 0.5, 0.75, 1.0, 1.5]
+  faults: ["bias:LT101", "bias:FT101", "drift:LT102", "scale:FT102", "leak1", "leak2", "valve_fouling", "pump_degradation"]
+  noise: [0.5, 1.0, 2.0, 3.0]
+  poll_every: [1, 2, 3, 4, 5]
+
+# Limits. The control limits follow from the plant: at the largest pump flow tank 1 needs about 30 s for the
+# setpoint step, and the closed loop is tuned to time constants of 12 s and 8 s, see CONTROL_DESIGN.md.
+acceptance:
+  recall: 0.90
+  precision: 0.80
+  recall_gain: 0.10
+  false_alarms_per_hour: 0.5
+  settling_tank1: 90      # s
+  settling_tank2: 60      # s
+  overshoot: 3            # % of the step
+  steady_error: 0.002     # m
+  disturbance_peak: 0.008 # m
+  iae_better_than_pi: 0.90
+  # timing on the development computer, measured with "procval performance"
+  scan_p95_ms: 10         # a tenth of the scan time
+  modbus_median_ms: 5
+  comm_recovery_s: 0.5
+  peak_memory_mb: 300

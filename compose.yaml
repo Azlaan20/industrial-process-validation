@@ -1,0 +1,13 @@
+# docker compose up --build      then: docker compose logs hmi   shows the address with the role tokens
+services:
+  hmi:
+    build: .
+    image: industrial-process-validation:local
+    ports: ["127.0.0.1:8080:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 100
+    restart: "no"
