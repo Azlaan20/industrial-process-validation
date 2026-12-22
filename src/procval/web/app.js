@@ -63,7 +63,7 @@ function buildSchema() {
   S.f2 = add('text', { x: 421, y: 298, 'text-anchor': 'middle' }, '');
   S.f3 = add('text', { x: 690, y: 298, 'text-anchor': 'end' }, '');
   S.pt = add('text', { x: 150, y: 250, 'text-anchor': 'middle' }, '');
-  add('text', { x: 598, y: 95, class: 'soft' }, 'high-high 0.90 m');
+  add('text', { x: 604, y: 95, class: 'soft' }, 'high-high 0.90 m');
 }
 function drawSchema(f) {
   const show = (node, text, q) => { node.textContent = q === 2 ? `${text} BAD` : text; node.classList.toggle('badsig', q === 2); };

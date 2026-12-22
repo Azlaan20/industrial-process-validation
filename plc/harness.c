@@ -10,8 +10,8 @@ BOOL __DEBUG = 0;
 #include "POUS.c"
 
 int main(void) {
-  SUPERVISOR s;
-  OUTPUT_INTERLOCKS k;
+  SUPERVISOR_data__ s;
+  OUTPUT_INTERLOCKS_data__ k;
   int c, t, p, z, b[8];
   float pump, valve;
   SUPERVISOR_init__(&s, 0);
