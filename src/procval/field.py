@@ -25,6 +25,9 @@ class Sensors:
         self._delay = [deque([0.0] * d, maxlen=d) if d else None for d in (s.delay for s in SIGNALS)]
         self._pool: list[float] = []
 
+    def switch(self, tag: str, t: float, value: bool) -> bool:
+        return self._injector.switch(tag, t, value)
+
     def read(self, t: float, dt: float, truth: tuple[float, ...]) -> tuple[dict[str, float], dict[str, bool]]:
         if self._lag is None:
             self._lag = list(truth)
@@ -84,7 +87,13 @@ class FieldDevice:
         truth = (s.h1, s.h2, f.q_in, f.q12, f.q_out, f.pressure, s.speed, s.valve)
         values, ok = self.sensors.read(t, dt, truth)
         self.seq += 1
-        switches = Switches(s.h1 >= LEVEL_HH, s.h2 >= LEVEL_HH, s.reservoir <= RESERVOIR_LL, estop)
+        sw = self.sensors.switch
+        switches = Switches(
+            sw("LSHH101", t, s.h1 >= LEVEL_HH),
+            sw("LSHH102", t, s.h2 >= LEVEL_HH),
+            sw("LSLL100", t, s.reservoir <= RESERVOIR_LL),
+            estop,
+        )
         return encode_input(
             InputFrame(self.seq, round(t * 1000), values, ok, switches, self.watchdog_tripped)
         )

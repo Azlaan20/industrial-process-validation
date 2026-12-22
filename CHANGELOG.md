@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0, 2026-12-22
+
+- The controller measures the valve capacity. This solves the scenario that failed in 1.0.0
+- High level trip from switch or transmitter, one of two. Faults of the switches and twelve new scenarios
+- Detector: test of slow valves, tighter pressure check, better separation of the flow meters, limits that grow with the distance from the commissioning point
+- Baseline without false alarms at the start
+- Plants with other equations, pairs of faults, second frozen protocol. The first result is unchanged
+- Known step back: a worn pump is more often named as another fault
+
 ## 1.0.0, 2026-12-22
 
 First version.

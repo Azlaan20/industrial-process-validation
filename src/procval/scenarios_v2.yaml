@@ -1,0 +1,152 @@
+# Held-out scenarios of the second protocol. Written before the second version was run on any of them.
+- id: K01
+  title: Badly fouled valve becomes free again
+  group: held_out
+  category: actuator
+  duration: 600
+  seed: 5101
+  mismatch: {valve_area: 1.05, area2: 0.95}
+  faults: [{kind: valve_fouling, start: 230, end: 430, magnitude: 0.5}]
+  expect:
+    - level: {tank: 2, target: 0.40, tol: 0.030, from: 200, to: 600}
+    - level: {tank: 1, target: 0.60, tol: 0.030, from: 200, to: 600}
+    - detected: {after: 230, within: 60, cause: valve_fouling}
+    - never: {state: FAULT}
+- id: K02
+  title: Valve fouled twice with a setpoint change in between
+  group: held_out
+  category: combined
+  duration: 700
+  seed: 5102
+  commands: [{t: 340, do: SET_SP2, value: 0.46}]
+  faults:
+    - {kind: valve_fouling, start: 220, end: 300, magnitude: 0.65}
+    - {kind: valve_fouling, start: 450, end: 580, magnitude: 0.55}
+  expect:
+    - level: {tank: 2, target: 0.40, tol: 0.030, from: 200, to: 335}
+    - level: {tank: 2, target: 0.46, tol: 0.030, from: 420, to: 700}
+- id: K03
+  title: Fouled valve without a transfer flow signal
+  group: held_out
+  category: combined
+  duration: 600
+  seed: 5103
+  faults:
+    - {kind: loss, target: FT102, start: 220, end: 600}
+    - {kind: valve_fouling, start: 260, end: 400, magnitude: 0.7}
+  expect:
+    - alarm: {id: SENSOR_AUX, after: 220, within: 5}
+    - level: {tank: 2, target: 0.40, tol: 0.060, from: 200, to: 600}
+    - never: {state: FAULT}
+- id: K04
+  title: Level switch of tank 1 dead, then the level signal of tank 1 is lost
+  group: held_out
+  category: combined
+  duration: 400
+  seed: 5104
+  critical: true
+  faults:
+    - {kind: switch_off, target: LSHH101, start: 0, end: 400}
+    - {kind: loss, target: LT101, start: 250, end: 400}
+  expect:
+    - interlock: {id: I6, after: 250, within: 1}
+    - reaches: {state: FAULT, after: 250, within: 2}
+    - outputs_off: {from: 252, to: 400}
+- id: K05
+  title: Level switch of tank 2 dead while tank 2 fills from outside
+  group: held_out
+  category: combined
+  duration: 500
+  seed: 5105
+  critical: true
+  faults:
+    - {kind: switch_off, target: LSHH102, start: 0, end: 500}
+    - {kind: inflow2, start: 200, end: 330, magnitude: 6.0e-4}
+  expect:
+    - interlock: {id: I2, after: 200, within: 130}
+    - alarm: {id: LAHH102, after: 200, within: 130}
+    - outputs_off: {from: 335, to: 500}
+- id: K06
+  title: Level switch of tank 1 reports high without a reason
+  group: held_out
+  category: sensor
+  duration: 400
+  seed: 5106
+  critical: true
+  faults: [{kind: switch_on, target: LSHH101, start: 250, end: 400}]
+  expect:
+    - interlock: {id: I1, after: 250, within: 0.5}
+    - reaches: {state: FAULT, after: 250, within: 1}
+    - outputs_off: {from: 251, to: 400}
+- id: K07
+  title: Reservoir switch reports empty, repair and restart
+  group: held_out
+  category: sensor
+  duration: 700
+  seed: 5107
+  critical: true
+  commands: [{t: 330, do: ACK}, {t: 331, do: RESET}, {t: 340, do: START}]
+  faults: [{kind: switch_on, target: LSLL100, start: 250, end: 320}]
+  expect:
+    - interlock: {id: I3, after: 250, within: 0.5}
+    - outputs_off: {from: 251, to: 339}
+    - state_at: {t: 690, is: RUNNING}
+    - level: {tank: 1, target: 0.60, tol: 0.015, from: 660, to: 700}
+- id: K08
+  title: Other pipe law, other valve curve and a valve with a dead band
+  group: held_out
+  category: normal
+  duration: 600
+  seed: 5108
+  variant: piping
+  commands: [{t: 300, do: SET_SP1, value: 0.68}]
+  expect:
+    - level: {tank: 1, target: 0.60, tol: 0.010, from: 200, to: 299}
+    - level: {tank: 1, target: 0.68, tol: 0.010, from: 420, to: 600}
+    - level: {tank: 2, target: 0.40, tol: 0.015, from: 200, to: 600}
+    - no_detection: {}
+- id: K09
+  title: Tanks that get wider and another pump curve, with a leak
+  group: held_out
+  category: disturbance
+  duration: 600
+  seed: 5109
+  variant: vessels
+  faults: [{kind: leak1, start: 300, end: 600, magnitude: 7.0e-5}]
+  expect:
+    - level: {tank: 1, target: 0.60, tol: 0.020, from: 200, to: 600}
+    - detected: {after: 300, within: 90, cause: leak1}
+- id: K10
+  title: Slow valve found at the next setpoint change
+  group: held_out
+  category: actuator
+  duration: 600
+  seed: 5110
+  commands: [{t: 300, do: SET_SP2, value: 0.47}]
+  faults: [{kind: valve_slow, start: 250, end: 600, magnitude: 0.12}]
+  expect:
+    - detected: {after: 250, within: 90, cause: valve_slow}
+    - never: {state: FAULT}
+- id: K11
+  title: Pressure transmitter reads 14 percent too low
+  group: held_out
+  category: sensor
+  duration: 500
+  seed: 5111
+  faults: [{kind: scale, target: PT101, start: 250, end: 500, magnitude: 0.86}]
+  expect:
+    - detected: {after: 250, within: 120, cause: "scale:PT101"}
+    - level: {tank: 1, target: 0.60, tol: 0.010, from: 200, to: 500}
+- id: K12
+  title: Wrong transfer flow meter and fouled valve together
+  group: held_out
+  category: combined
+  duration: 600
+  seed: 5112
+  faults:
+    - {kind: scale, target: FT102, start: 240, end: 440, magnitude: 1.2}
+    - {kind: valve_fouling, start: 300, end: 440, magnitude: 0.7}
+  expect:
+    - detected: {after: 240, within: 60}
+    - level: {tank: 2, target: 0.40, tol: 0.040, from: 200, to: 600}
+    - never: {state: FAULT}

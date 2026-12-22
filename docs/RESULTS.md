@@ -2,6 +2,101 @@
 
 Generated from `evaluation/results/` by `procval report`. Interpretation: [EVALUATION.md](EVALUATION.md).
 
+## Second evaluation: limits
+
+New seeds, scored once with commit 18d1521: 24 of 24 limits met. The first 15 are those of the first evaluation. Simulation.
+
+| Limit | Result | Required |  |
+|---|---|---|---|
+| Held-out scenarios passed | 28 | at least 28 | met |
+| Critical held-out scenarios passed | 11 | at least 11 | met |
+| Invalid state transitions | 0 | at most 0 | met |
+| Interlock violations | 0 | at most 0 | met |
+| Scans with an output outside RUNNING | 0 | at most 0 | met |
+| Detection recall, combined | 0.99702 | at least 0.9 | met |
+| Detection precision, combined | 1 | at least 0.8 | met |
+| Recall gain over the threshold baseline | 0.54762 | at least 0.1 | met |
+| False alarms per hour, combined | 0 | at most 0.5 | met |
+| Settling time tank 1, 95 %, s | 68.91 | at most 90 | met |
+| Settling time tank 2, 95 %, s | 42.805 | at most 60 | met |
+| Overshoot, 95 %, % of the step | 0.4834 | at most 3 | met |
+| Steady error, 95 %, m | 0.00057 | at most 0.002 | met |
+| Deviation after the demand step, 95 %, m | 0.00385 | at most 0.008 | met |
+| Share of runs with less IAE than PI | 1 | at least 0.9 | met |
+| Fouled valve that becomes free: deviation, 95 %, m | 0.01395 | at most 0.03 | met |
+| False alarms per hour, baseline | 0 | at most 0.5 | met |
+| Detection precision, baseline | 1 | at least 0.8 | met |
+| Mismatch of 10 to 15 %: recall | 0.98809 | at least 0.85 | met |
+| Mismatch of 10 to 15 %: false alarms per hour | 0.13514 | at most 1 | met |
+| Other plant equations: lowest recall | 0.96429 | at least 0.8 | met |
+| Other plant equations: most false alarms per hour | 0.36036 | at most 1 | met |
+| Two faults at once: one is reported | 0.99167 | at least 0.95 | met |
+| One failed level switch: valve not closed at the limit | 0 | at most 0 | met |
+
+## Second evaluation: fault detection
+
+672 faults and 72 runs without a fault in each evaluation. The seeds differ, so small differences between the evaluations mean nothing.
+
+|  | Limits (baseline), first | Limits (baseline), second | Combined, first | Combined, second |
+|---|---|---|---|---|
+| Recall | 46.7 % | 44.9 % | 96.6 % | 99.7 % |
+| Precision | 48.9 % | 100.0 % | 99.4 % | 100.0 % |
+| False alarms | 328 | 0 | 4 | 0 |
+| False alarms per hour | 3.87 | 0.00 | 0.05 | 0.00 |
+| Median delay, s | 1.7 | 1.5 | 3.1 | 3.1 |
+| True cause among the named causes | 38.2 % | 39.7 % | 96.9 % | 97.8 % |
+| Wrong component named as certain | 0.0 % | 0.0 % | 3.1 % | 1.6 % |
+
+## Second evaluation: other plants and combined faults
+
+The detector knows only the design model. For two faults at once, one reported fault counts as found.
+
+| Plant | Limits: recall | Combined: recall | Limits: false alarms per hour | Combined: false alarms per hour | Combined: cause named |
+|---|---|---|---|---|---|
+| Same equations, up to 10 % | 44.9 % | 99.7 % | 0.00 | 0.00 | 97.8 % |
+| Parameters off by 10 to 15 % | 47.0 % | 98.8 % | 0.18 | 0.14 | 97.6 % |
+| Other pipe law and valve curve, dead band | 46.4 % | 96.4 % | 0.00 | 0.36 | 98.8 % |
+| Tapered vessels, other pump curve | 47.0 % | 98.2 % | 0.00 | 0.00 | 99.4 % |
+| Two faults at once | 74.2 % | 99.2 % | 0.00 | 0.00 | 77.3 % |
+
+## Second evaluation: fouled valve that becomes free
+
+40 runs per version, 25 to 50 % of the valve area lost. Deviation of tank 2 in mm.
+
+|  | Median | 95 % | Largest |
+|---|---|---|---|
+| version 1, while fouled | 26.0 | 49.5 | 63.9 |
+| version 1, after it becomes free | 29.4 | 49.6 | 63.9 |
+| version 2, while fouled | 7.4 | 10.9 | 11.6 |
+| version 2, after it becomes free | 8.7 | 14.0 | 14.5 |
+
+## Second evaluation: controllers
+
+Median of 60 runs, same sequence as in the first evaluation.
+
+|  | PI | First version | Second version |
+|---|---|---|---|
+| Settling time tank 1, s | 61.9 | 66.7 | 66.7 |
+| Settling time tank 2, s | 74.3 | 42.2 | 42.0 |
+| Deviation after the demand step, mm | 14.0 | 3.6 | 3.6 |
+| IAE, m s | 7.37 | 4.19 | 4.19 |
+| Actuator travel | 42.8 | 38.9 | 38.8 |
+
+## Second evaluation: failed level switch
+
+Tank 2 fills from outside. 20 runs per row. In the last case both channels are wrong.
+
+| Version and switch | Tripped | Overflow | Valve open above the limit |
+|---|---|---|---|
+| version 1, healthy | 17 of 20 | 13 of 20 | 0 of 20 |
+| version 1, dead | 0 of 20 | 13 of 20 | 0 of 20 |
+| version 1, stuck on | 20 of 20 | 13 of 20 | 0 of 20 |
+| version 1, dead, and transmitter 30 % too low | 0 of 20 | 15 of 20 | 0 of 20 |
+| version 2, healthy | 17 of 20 | 13 of 20 | 0 of 20 |
+| version 2, dead | 17 of 20 | 13 of 20 | 0 of 20 |
+| version 2, stuck on | 20 of 20 | 13 of 20 | 0 of 20 |
+| version 2, dead, and transmitter 30 % too low | 0 of 20 | 15 of 20 | 0 of 20 |
+
 ## Limits set before the held-out run
 
 First scored run of the frozen version, commit 173e1e3. Simulation.

@@ -62,16 +62,109 @@ def _gate_rows(gates: list[dict[str, Any]]) -> list[list[str]]:
     ]
 
 
+def second_sections() -> list[dict[str, Any]]:
+    """Result of the second protocol. The first result below stays as it was scored."""
+    r = _read("held_out_v2.json")
+    if r is None:
+        return []
+    s, met = r["summary"], sum(g["met"] for g in r["gates"])
+    d, first = s["detection"], json.loads(RESULT.read_text(encoding="utf-8"))["summary"]["detection"]
+    both = ("threshold", "combined")
+    group = {
+        "far": "Parameters off by 10 to 15 %",
+        "piping": "Other pipe law and valve curve, dead band",
+        "vessels": "Tapered vessels, other pump curve",
+    }
+    rows = [("Same equations, up to 10 %", d), *((group[k], v) for k, v in s["extended"].items())]
+    rows.append(("Two faults at once", s["pairs"]))
+    names = {"pi": "PI", "pi_ff_v1": "First version", "pi_ff_v2": "Second version"}
+    limits = _gate_rows(r["gates"])
+    return [
+        _section(
+            "Second evaluation: limits",
+            f"New seeds, scored once with commit {r['commit'][:7]}: {met} of {len(limits)} limits met. The first 15 are "
+            "those of the first evaluation. Simulation.",
+            ["Limit", "Result", "Required", ""],
+            limits,
+        ),
+        _section(
+            "Second evaluation: fault detection",
+            "672 faults and 72 runs without a fault in each evaluation. The seeds differ, so small differences between "
+            "the evaluations mean nothing.",
+            ["", *(f"{STRATEGY[k]}, {t}" for k in both for t in ("first", "second"))],
+            [
+                [title, *(f(x[k][key]) for k in both for x in (first, d))]
+                for title, key, f in (
+                    ("Recall", "recall", pct),
+                    ("Precision", "precision", pct),
+                    ("False alarms", "false_positives", lambda x: f"{x:.0f}"),
+                    ("False alarms per hour", "false_alarms_per_hour", lambda x: num(x, 2)),
+                    ("Median delay, s", "delay_median", num),
+                    ("True cause among the named causes", "cause_correct", pct),
+                    ("Wrong component named as certain", "wrong_isolation", pct),
+                )
+            ],
+        ),
+        _section(
+            "Second evaluation: other plants and combined faults",
+            "The detector knows only the design model. For two faults at once, one reported fault counts as found.",
+            ["Plant", "Limits: recall", "Combined: recall", "Limits: false alarms per hour",
+             "Combined: false alarms per hour", "Combined: cause named"],
+            [
+                [t, *(pct(v[k]["recall"]) for k in both), *(num(v[k]["false_alarms_per_hour"], 2) for k in both),
+                 pct(v["combined"]["cause_correct"])]
+                for t, v in rows
+            ],
+        ),
+        _section(
+            "Second evaluation: fouled valve that becomes free",
+            "40 runs per version, 25 to 50 % of the valve area lost. Deviation of tank 2 in mm.",
+            ["", "Median", "95 %", "Largest"],
+            [
+                [f"{name}, {text}", *(num(1000 * v[k][q]) for q in ("median", "p95", "max"))]
+                for name, v in s["restore"].items()
+                for k, text in (("fouled", "while fouled"), ("restored", "after it becomes free"))
+            ],
+        ),
+        _section(
+            "Second evaluation: controllers",
+            "Median of 60 runs, same sequence as in the first evaluation.",
+            ["", *(names[k] for k in s["control"])],
+            [
+                [t, *(num(v[k]["median"] * f, n) for v in s["control"].values())]
+                for t, k, f, n in (
+                    ("Settling time tank 1, s", "tank1_settling_time", 1, 1),
+                    ("Settling time tank 2, s", "tank2_settling_time", 1, 1),
+                    ("Deviation after the demand step, mm", "disturbance_peak", 1000, 1),
+                    ("IAE, m s", "iae", 1, 2),
+                    ("Actuator travel", "effort", 1, 1),
+                )
+            ],
+        ),
+        _section(
+            "Second evaluation: failed level switch",
+            "Tank 2 fills from outside. 20 runs per row. In the last case both channels are wrong.",
+            ["Version and switch", "Tripped", "Overflow", "Valve open above the limit"],
+            [
+                [k.replace("_", " ").replace("double", "dead, and transmitter 30 % too low"),
+                 *(f"{v[x]} of {v['runs']}" for x in ("tripped", "overflows", "valve_open_above_limit"))]
+                for k, v in s["switches"].items()
+            ],
+        ),
+    ]  # fmt: skip
+
+
 def sections() -> list[dict[str, Any]]:
     r = json.loads(RESULT.read_text(encoding="utf-8"))
     s = r["summary"]
     out = [
+        *second_sections(),
         _section(
             "Limits set before the held-out run",
             f"First scored run of the frozen version, commit {r['commit'][:7]}. Simulation.",
             ["Limit", "Result", "Required", ""],
             _gate_rows(r["gates"]),
-        )
+        ),
     ]
     perf = _read("performance.json")
     if perf:
@@ -314,6 +407,8 @@ def reference_page() -> str:
         "The simulation role may inject faults, change the speed and load scenarios. It cannot operate the controller.",
         "",
         "## Scenarios",
+        "",
+        "The scenarios of the second evaluation (K01 to K12) are in `src/procval/scenarios_v2.yaml`.",
         "",
         f"{len(library)} scenarios. The checks of each one are in `src/procval/scenario_library.yaml`.",
         "",

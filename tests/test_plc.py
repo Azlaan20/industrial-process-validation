@@ -98,6 +98,20 @@ def test_each_interlock_acts_latches_and_resets(change, index):
     assert not k.any
 
 
+@pytest.mark.parametrize(("tag", "bit"), [("LT101", 1), ("LT102", 2)])
+def test_a_dead_level_switch_is_covered_by_the_transmitter(tag, bit):
+    img = image()
+    img.values[tag] = 0.91
+    k, old = Interlocks(), Interlocks(vote=False)
+    k.update(img, armed=True, reset=False)
+    old.update(img, armed=True, reset=False)
+    assert k.bits == bit
+    assert not old.any
+    img.quality[tag] = Quality.HELD
+    k.update(img, armed=True, reset=False)
+    assert k.any, "latched"
+
+
 def test_alarm_life_cycle_of_a_latched_alarm():
     a, i = AlarmManager(), ALARM_IDS.index("ESTOP")
     off, on = dict.fromkeys(ALARM_IDS, False), {**dict.fromkeys(ALARM_IDS, False), "ESTOP": True}

@@ -62,7 +62,8 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "${{ env.UV_VERSION }}" }
       - run: uv sync --frozen --python 3.12
-      - run: uv run --frozen procval evaluate reproduce --workers 4 --part ${{ matrix.part }} --parts 4
+      - run: uv run --frozen procval evaluate reproduce --protocol 1 --workers 4 --part ${{ matrix.part }} --parts 4
+      - run: uv run --frozen procval evaluate reproduce --protocol 2 --workers 4 --part ${{ matrix.part }} --parts 4
 
   # Compiles the Structured Text with MATIEC and compares it scan by scan with the Python controller.
   structured-text:

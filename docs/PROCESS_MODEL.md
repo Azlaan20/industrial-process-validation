@@ -58,7 +58,7 @@ At full speed the pump gives about 0.6 L/s. In normal operation about 0.3 L/s fl
 - Turbulent flow in every orifice, also at small openings.
 - Leaks sit at the bottom of a tank. Leaked water does not return.
 - Sensors have a first-order lag, a fixed delay for the flow meters, and white noise. Real sensors also have hysteresis and coloured noise.
-- The level switches are ideal and never fail. This is a strong assumption, see [limitations](../README.md#limitations).
+- The level switches are ideal unless a switch fault is injected. Each is either right, dead or stuck on, see [fault model](FAULT_MODEL.md).
 
 ## Truth model and design model
 

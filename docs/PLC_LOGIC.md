@@ -59,7 +59,9 @@ Before the controller is armed (OFF and INITIALISING) alarms do not latch. Other
 
 ## Interlocks
 
-Six conditions switch outputs off after the control step, in the same scan. The level switches are independent of the level transmitters. The interlocks do not use the state machine, the alarms, the detection or the HMI. They latch until a reset after the condition has gone.
+Six conditions switch outputs off after the control step, in the same scan. The level switches are independent of the level transmitters. Since the second version, I1 and I2 trip when the switch reports a high level **or** a good transmitter reads 0.90 m or more (one out of two). One dead switch no longer leaves the tank without protection. A transmitter that reads too high can now cause a trip without need.
+
+**This does not cover a double failure.** With a dead switch and a transmitter that reads 30 % too low, neither channel sees the level, and the tank overflows. The same holds while the transmitter has no good value, although I6 stops the process after such a loss. The interlocks do not use the state machine, the alarms, the detection or the HMI. They latch until a reset after the condition has gone.
 
 The field device has a second barrier: without a new command for 2 s its watchdog switches the outputs off, also when the controller is dead.
 
@@ -67,6 +69,6 @@ This is an educational simulation. It is not a safety function and says nothing 
 
 ## Structured Text
 
-[`plc/supervisor.st`](../plc/supervisor.st) contains the state machine and the interlocks as IEC 61131-3 function blocks. CI compiles the file with the open source compiler MATIEC and feeds 200,000 scans with random inputs to both versions. Every output of every scan must be equal, and the inputs must reach every transition.
+[`plc/supervisor.st`](../plc/supervisor.st) contains the state machine, the high-level voting and the interlocks as IEC 61131-3 function blocks. CI compiles the file with the open source compiler MATIEC and feeds 200,000 scans with random inputs to both versions. Every output of every scan must be equal, and the inputs must reach every transition.
 
-This checks the logic of these two blocks. It does not cover control, alarms or communication, and the file was never loaded into a PLC or a vendor tool.
+This checks the logic of these three blocks. It does not cover control, alarms or communication, and the file was never loaded into a PLC or a vendor tool.

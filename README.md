@@ -16,32 +16,37 @@ A simulated two-tank pumping process with everything around it that a real one w
 |---|---|
 | [Process](docs/PROCESS_MODEL.md) | mass balances, pump curve, valve and orifice flow, checked for conservation of volume |
 | [Control](docs/CONTROL_DESIGN.md) | on-off, P, PI, and PI with feedforward and anti-windup, tuned with the SIMC rules |
-| [Controller logic](docs/PLC_LOGIC.md) | fixed scan, eight states, timers, latched alarms, six interlocks, two blocks also in Structured Text |
+| [Controller logic](docs/PLC_LOGIC.md) | fixed scan, eight states, timers, latched alarms, six interlocks, three blocks also in Structured Text |
 | [Communication](docs/COMMUNICATION.md) | real Modbus TCP on localhost with sequence numbers, time stamps and checksums |
 | [Fault detection](docs/FAULT_MODEL.md) | fixed limits against model residuals with CUSUM, on the same runs |
-| [Validation](docs/VALIDATION_PROTOCOL.md) | 47 scenarios, 1,630 held-out simulations, limits frozen before the run |
+| [Validation](docs/VALIDATION_PROTOCOL.md) | 59 scenarios, two evaluations with limits frozen before the run |
 
 ## Results
 
-**14 of 15 limits, fixed before the run, were met.** In one of 16 held-out scenarios a level deviated by 31.3 mm instead of at most 30 mm. The result stays as scored.
-
-| Simulation, held-out | Limits (baseline) | Residuals and checks |
+| Evaluation | Limits met | |
 |---|---|---|
-| Faults found, 672 of 28 types | 46.7 % | **96.6 %** |
-| Correct alarms | 48.9 %, [with a caveat](docs/EVALUATION.md#the-baseline-is-weaker-than-it-had-to-be) | 99.4 % |
+| First, version 1.0 | **14 of 15** | one level deviated by 31.3 mm instead of at most 30 mm. The result stays as scored |
+| Second, version 1.1 | **24 of 24** | improved control and detection, fairer baseline, nine more limits, new random runs |
 
-No forbidden output, no forbidden state transition and no interlock violation in 1,144 random runs.
+| Second evaluation, simulation, held-out | Limits (baseline) | Residuals and checks |
+|---|---|---|
+| Faults found, 672 of 28 types | 44.9 % | **99.7 %** |
+| Correct alarms | 100 % | 100 % |
+| Found with other plant equations | 46 to 47 % | 96 to 98 % |
+| Two faults at once, at least one found | 74 % | 99 % |
+
+No forbidden output, no forbidden state transition and no interlock violation in 1,440 random runs.
 
 | Control, median of 60 runs | PI | PI with feedforward |
 |---|---|---|
-| Deviation after a demand step | 14.2 mm | **3.7 mm** |
+| Deviation after a demand step | 14.0 mm | **3.6 mm** |
 | Integral of the absolute error | 7.4 m s | **4.2 m s** |
 
 | Measured data, 23 recordings of a real rig | Limits | Residuals |
 |---|---|---|
 | F1 | 0.758 | 0.755, **no advantage** |
 
-Weak points: a slow valve (9 of 24 missed), a pressure transmitter with a scale error (13 of 24 missed), and the wrong cause for about a third of the flow meter faults FT101 and FT102.
+Weak points: a worn pump is found, but in 11 of 24 cases named as another fault, which is worse than in version 1.0. With two faults at once the named cause is right in 77 %. [More](docs/EVALUATION.md#second-evaluation-what-changed)
 
 ## Run it
 
@@ -77,10 +82,10 @@ uv run procval evaluate reproduce --part 0 --parts 20
 
 - Everything is simulated, apart from [one test on public measurements](docs/EVALUATION.md#measured-data). There the residual method was not better than simple limits.
 - Detector and simulator are built on the same physics. The detection rates are therefore optimistic, and a real plant would add effects that neither knows.
-- The fault types in the held-out runs were known during development. Only their values were new.
-- The level switches never fail in the simulation. The interlock results depend on that.
+- The fault types in the held-out runs were known during development. Only their values, their combinations and the plants were new.
+- A single dead or stuck level switch is covered by a second channel. If the transmitter is wrong at the same time, nothing trips.
 - Controller and field device run in one process and talk through a local socket. Python on a desktop system gives no real-time guarantee.
-- The Structured Text covers the state machine and the interlocks. It was compiled and compared in CI, never run on a PLC.
+- The Structured Text covers the state machine, the voting and the interlocks. It was compiled and compared in CI, never run on a PLC.
 - Nothing here meets, or was checked against, IEC 61508 or IEC 61511.
 
 ## Documentation

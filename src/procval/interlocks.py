@@ -1,5 +1,5 @@
-"""Simulated interlocks. They act last in the scan, use the level switches and the data checks only, and depend
-neither on the state machine nor on alarms, analytics, historian or HMI.
+"""Simulated interlocks. They act last in the scan, use the level switches, the level signals and the data checks
+only, and depend neither on the state machine nor on alarms, analytics, historian or HMI.
 
 This is an educational simulation, not a safety instrumented system.
 """
@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .acquisition import Image
+from .signals import LEVEL_HH
 
 
 @dataclass(frozen=True)
@@ -21,8 +22,8 @@ class InterlockDef:
 
 
 INTERLOCKS: tuple[InterlockDef, ...] = (
-    InterlockDef("I1", "Tank 1 high-high", "level switch LSHH101 (0.90 m)", True, False),
-    InterlockDef("I2", "Tank 2 high-high", "level switch LSHH102 (0.90 m)", False, True),
+    InterlockDef("I1", "Tank 1 high-high", "level switch LSHH101 or level LT101 (0.90 m)", True, False),
+    InterlockDef("I2", "Tank 2 high-high", "level switch LSHH102 or level LT102 (0.90 m)", False, True),
     InterlockDef("I3", "Reservoir low-low", "level switch LSLL100 (15 L)", True, False),
     InterlockDef("I4", "Communication lost", "no valid fresh frame for 1.0 s", True, True),
     InterlockDef("I5", "Emergency stop", "simulated emergency stop pressed", True, True),
@@ -31,16 +32,20 @@ INTERLOCKS: tuple[InterlockDef, ...] = (
 
 
 class Interlocks:
-    def __init__(self) -> None:
+    def __init__(self, vote: bool = True) -> None:
+        # One out of two: the switch or the transmitter stops the process, so one failed switch is not enough
+        # for an overflow. The first evaluated version used the switches alone.
+        self.vote = vote
         self.tripped = [False] * len(INTERLOCKS)
         self.condition = [True] * len(INTERLOCKS)
 
     def update(self, img: Image, armed: bool, reset: bool) -> None:
         """Conditions latch once armed. A reset clears a latch only when its condition has gone."""
         s = img.switches
+        high = [self.vote and img.good(tag) and img.values[tag] >= LEVEL_HH for tag in ("LT101", "LT102")]
         self.condition = [
-            s.lshh101,
-            s.lshh102,
+            s.lshh101 or high[0],
+            s.lshh102 or high[1],
             s.lsll100,
             not img.comm_ok,
             s.estop,

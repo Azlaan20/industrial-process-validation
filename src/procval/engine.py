@@ -17,8 +17,9 @@ from .detect import Analytics, DetectorTuning
 from .faults import Fault, Injector
 from .field import FieldDevice, Sensors
 from .historian import Historian, records
+from .interlocks import Interlocks
 from .link import Link, SimLink
-from .physics import PlantInputs, PlantParams, PlantState, flows, step
+from .physics import VARIANTS, PlantInputs, PlantParams, PlantState, flows, step
 from .plc import Plc
 from .signals import TAGS
 from .supervisor import Command
@@ -54,6 +55,8 @@ class RunConfig:
     detector: DetectorTuning | None = None
     historian: bool = False
     poll_every: int = 1  # scans between two polls of the field device
+    variant: str = "standard"  # structure of the simulated plant, see physics.VARIANTS
+    design: int = 2  # 1: controller, detector and interlocks as in the first scored evaluation
 
 
 TRUTH = ("h1", "h2", "q_in", "q12", "q_out", "pressure", "speed", "valve", "reservoir")
@@ -83,14 +86,14 @@ class Simulation:
         self.config = config
         seeds = np.random.SeedSequence(config.seed).spawn(3)
         self.injector = Injector(config.faults, np.random.default_rng(seeds[0]))
-        self.params = PlantParams().scaled(config.mismatch)
+        self.params = PlantParams(**VARIANTS[config.variant]).scaled(config.mismatch)
         self.effective = self.params  # with the active process faults
         self.state = config.initial
         self.device = FieldDevice(Sensors(self.injector, np.random.default_rng(seeds[1]), config.noise))
         self.sim_link = SimLink(self.injector, np.random.default_rng(seeds[2]), self.device.write)
         self.link: Link = link or self.sim_link
         self.plc = self._new_plc()
-        self.analytics = Analytics(config.detector)
+        self.analytics = Analytics(config.detector or DetectorTuning(design=config.design))
         self.historian = historian or (Historian() if config.historian else None)
         self.k = 0
         self.inputs = PlantInputs(demand=config.demand)
@@ -104,7 +107,9 @@ class Simulation:
 
     def _new_plc(self) -> Plc:
         c = self.config
-        return Plc(self.link, LevelController(c.controller, c.tuning, anti_windup=c.anti_windup))
+        second = c.design >= 2
+        controller = LevelController(c.controller, c.tuning, anti_windup=c.anti_windup, adapt=second)
+        return Plc(self.link, controller, Interlocks(vote=second))
 
     @property
     def t(self) -> float:

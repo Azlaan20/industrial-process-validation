@@ -29,6 +29,7 @@ def vectors(n: int = SCANS, seed: int = 7) -> tuple[list[str], list[str], set[tu
     conditions = [False] * 6
     armed = False
     helpful = 0
+    levels = [0.4, 0.4]
     for _ in range(n):
         if rng.random() < 0.004:
             trip = not trip and rng.random() < 0.5
@@ -49,10 +50,16 @@ def vectors(n: int = SCANS, seed: int = 7) -> tuple[list[str], list[str], set[tu
                 command = Command.NONE
         reset = rng.random() < 0.05
         pump, valve = round(rng.random(), 3), round(rng.random(), 3)
+        for i in range(2):  # above the limit in about one scan of 50, and never exactly on it
+            if rng.random() < 0.05:
+                levels[i] = (
+                    round(rng.uniform(0.2, 0.89) if rng.random() < 0.95 else rng.uniform(0.89, 1.0), 3) + 4e-4
+                )
         permissive = good and not trip
         lines.append(
             " ".join(map(str, (int(command), int(trip), int(permissive), int(stopped), *map(int, conditions),
-                               int(armed), int(reset), pump, valve)))
+                               int(armed), int(reset), pump, valve,
+                               *(f"{x:.4f}" for x in levels))))
         )  # fmt: skip
         before = sup.state
         after = sup.update(command, trip, permissive, stopped)
@@ -63,6 +70,7 @@ def vectors(n: int = SCANS, seed: int = 7) -> tuple[list[str], list[str], set[tu
         img.comm_ok = not c[3]
         img.quality["LT101"] = Quality.BAD if c[5] else Quality.GOOD
         img.quality["LT102"] = Quality.GOOD
+        img.values["LT101"], img.values["LT102"] = levels if not c[5] else (levels[0], 0.0)
         ilk.update(img, armed, reset)
         p, v = ilk.apply(pump, valve)
         bits = "".join(str(int(x)) for x in ilk.tripped)

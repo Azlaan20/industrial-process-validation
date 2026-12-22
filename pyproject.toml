@@ -1,6 +1,6 @@
 [project]
 name = "industrial-process-validation"
-version = "1.0.0"
+version = "1.1.0"
 description = "Simulated two-tank process with PLC-style control, Modbus TCP, fault injection, fault detection and a frozen validation protocol"
 readme = "README.md"
 license = "MIT"
