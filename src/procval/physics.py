@@ -91,7 +91,7 @@ class Flows:
 
 def valve_characteristic(x: float, r: float) -> float:
     """Modified equal-percentage characteristic with f(0) = 0 and f(1) = 1."""
-    return (r ** min(max(x, 0.0), 1.0) - 1.0) / (r - 1.0)
+    return float((r ** min(max(x, 0.0), 1.0) - 1.0) / (r - 1.0))
 
 
 def pump_flow(p: PlantParams, speed: float, gain: float = 1.0) -> float:
@@ -160,10 +160,7 @@ def step(p: PlantParams, s: PlantState, u: PlantInputs, dt: float) -> PlantState
     k3 = _derivative(p, shifted(k2, dt / 2), u)
     k4 = _derivative(p, shifted(k3, dt), u)
     return PlantState(
-        *[
-            a + dt / 6 * (b + 2 * c + 2 * d + e)
-            for a, b, c, d, e in zip(x, k1, k2, k3, k4, strict=True)
-        ]
+        *[a + dt / 6 * (b + 2 * c + 2 * d + e) for a, b, c, d, e in zip(x, k1, k2, k3, k4, strict=True)]
     )
 
 

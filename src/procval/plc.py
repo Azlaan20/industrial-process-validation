@@ -84,7 +84,9 @@ class Plc:
         # The interlocks see the image only, so they work even after an error above.
         self.pump, self.valve = self.interlocks.apply(pump, valve)
         # 4. output update
-        self.link.write(encode_output(OutputFrame(self.scans, self.pump, self.valve, self.pump + self.valve > 0)))
+        self.link.write(
+            encode_output(OutputFrame(self.scans, self.pump, self.valve, self.pump + self.valve > 0))
+        )
         # 5. diagnostic recording: events and counters are kept in the objects above
 
     def _logic(self, img: Image, now: float) -> None:
@@ -101,7 +103,7 @@ class Plc:
                 reset = command == Command.RESET
         armed = self.state not in (State.OFF, State.INITIALISING)
         self.interlocks.update(img, armed, reset)
-        self.alarms.update(now, self._conditions(img))
+        self.alarms.update(now, self._conditions(img), armed)
         if reset:
             self.alarms.reset(now)
         before = self.state

@@ -6,6 +6,7 @@ the evaluator. No object that takes part in control or detection holds a referen
 
 from __future__ import annotations
 
+import contextlib
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -76,7 +77,9 @@ class Trace:
 
 
 class Simulation:
-    def __init__(self, config: RunConfig, link: Link | None = None, historian: Historian | None = None) -> None:
+    def __init__(
+        self, config: RunConfig, link: Link | None = None, historian: Historian | None = None
+    ) -> None:
         self.config = config
         seeds = np.random.SeedSequence(config.seed).spawn(3)
         self.injector = Injector(config.faults, np.random.default_rng(seeds[0]))
@@ -111,17 +114,17 @@ class Simulation:
         t = self.t
         inj = self.injector
         # field side: sample and send
-        block = self.device.sample(t, SCAN_S, self.effective, self.state, self.inputs, inj.active(t, "estop") is not None)
+        block = self.device.sample(
+            t, SCAN_S, self.effective, self.state, self.inputs, inj.active(t, "estop") is not None
+        )
         if self.k % self.config.poll_every == 0:
             self.sim_link.publish(block, t)
         # operator
         while self._next < len(self._commands) and self._commands[self._next].t <= t + 1e-9:
             c = self._commands[self._next]
             self._next += 1
-            try:
+            with contextlib.suppress(CommandRejected):  # recorded by the controller
                 self.plc.request(Request(c.role, c.command, c.value))
-            except CommandRejected:
-                pass  # recorded by the controller
         # controller
         down = inj.active(t, "controller_restart") is not None
         if down and not self._down:  # memory is lost: a new controller starts in OFF

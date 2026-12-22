@@ -9,9 +9,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import socket
 import threading
 import time
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable
 
 from pymodbus import ModbusException
@@ -39,6 +40,20 @@ def check_host(host: str, *, bind: bool = False) -> str:
     return host
 
 
+class LastBlock:
+    """The newest block of the device. Reading does not remove it, so a second client takes nothing away."""
+
+    def __init__(self, source: Callable[[], list[list[int]]]) -> None:
+        self._source = source
+        self._block: list[int] | None = None
+
+    def __call__(self) -> list[int] | None:
+        blocks = self._source()
+        if blocks:
+            self._block = blocks[-1]
+        return self._block
+
+
 class ModbusFieldServer:
     """Serves unit 1 (field device) and unit 2 (controller status) from a background thread."""
 
@@ -56,9 +71,16 @@ class ModbusFieldServer:
         self._thread: threading.Thread | None = None
         self._server: ModbusTcpServer | None = None
         self.counters: Counter[str] = Counter()
+        self._checked = False
 
     async def _field(
-        self, fc: int, start: int, address: int, count: int, regs: list[int], values: list[int] | list[bool] | None
+        self,
+        fc: int,
+        start: int,
+        address: int,
+        count: int,
+        regs: list[int],
+        values: list[int] | list[bool] | None,
     ) -> ExcCodes | None:
         if values is None:
             if fc == 4:
@@ -81,7 +103,13 @@ class ModbusFieldServer:
         return None
 
     async def _state(
-        self, fc: int, start: int, address: int, count: int, regs: list[int], values: list[int] | list[bool] | None
+        self,
+        fc: int,
+        start: int,
+        address: int,
+        count: int,
+        regs: list[int],
+        values: list[int] | list[bool] | None,
     ) -> ExcCodes | None:
         if values is not None:  # commands are not accepted over Modbus at all
             self.counters["refused_write"] += 1
@@ -112,6 +140,12 @@ class ModbusFieldServer:
     def start(self) -> None:
         if self._thread is not None:
             return
+        if not self._checked:  # Windows would let two servers share one port
+            with socket.socket() as probe:
+                probe.settimeout(0.3)
+                if probe.connect_ex(("127.0.0.1", self.port)) == 0:
+                    raise RuntimeError(f"Modbus server did not start: port {self.port} is in use")
+            self._checked = True
         ready = threading.Event()
         error: list[BaseException] = []
 
@@ -150,24 +184,41 @@ class ModbusFieldServer:
 
 class ModbusLink:
     """Controller side. Every scan reads the input block and writes the outputs. Errors give no data, never
-    an exception, and the next scan tries again."""
+    an exception, and a later scan tries again. With ``background`` a new connection is made in a thread, so an
+    unreachable device does not hold up the scan."""
 
     def __init__(
-        self, host: str = "127.0.0.1", port: int = DEFAULT_PORT, timeout: float = 0.3, retry: float = 0.2
+        self,
+        host: str = "127.0.0.1",
+        port: int = DEFAULT_PORT,
+        timeout: float = 0.3,
+        retry: float = 0.2,
+        background: bool = False,
     ) -> None:
         self._client = ModbusTcpClient(check_host(host), port=port, timeout=timeout, retries=0)
         self._retry = retry
         self._next_try = 0.0
+        self._background = background
+        self._thread: threading.Thread | None = None
         self.counters: Counter[str] = Counter()
-        self.latency_ms: list[float] = []
+        self.latency_ms: deque[float] = deque(maxlen=100_000)
 
     def _ready(self) -> bool:
+        if self._thread is not None and self._thread.is_alive():
+            return False
         if self._client.connected:
             return True
         now = time.monotonic()
         if now < self._next_try:
             return False
         self._next_try = now + self._retry
+        if self._background:
+            self._thread = threading.Thread(target=self._connect, name="modbus-connect", daemon=True)
+            self._thread.start()
+            return False
+        return self._connect()
+
+    def _connect(self) -> bool:
         ok = bool(self._client.connect())
         self.counters["connect" if ok else "connect_failed"] += 1
         return ok
@@ -185,8 +236,7 @@ class ModbusLink:
         if r.isError() or len(r.registers) != INPUT_WORDS:
             self.counters["exception_reply"] += 1
             return []
-        if len(self.latency_ms) < 200_000:
-            self.latency_ms.append((time.perf_counter() - start) * 1000)
+        self.latency_ms.append((time.perf_counter() - start) * 1000)
         return [list(r.registers)]
 
     def write(self, words: list[int]) -> bool:
@@ -204,4 +254,6 @@ class ModbusLink:
         return True
 
     def close(self) -> None:
+        if self._thread is not None:
+            self._thread.join(2)
         self._client.close()

@@ -70,14 +70,16 @@ class AlarmManager:
         self.unacked = [False] * len(ALARMS)
         self.events: list[AlarmEvent] = []
 
-    def update(self, t: float, conditions: dict[str, bool]) -> None:
+    def update(self, t: float, conditions: dict[str, bool], armed: bool = True) -> None:
+        """Latching works once the controller is armed, as for the interlocks. Before that an alarm of the start
+        phase, such as missing data in the first scans, clears by itself."""
         for i, a in enumerate(ALARMS):
             on = self._timers[i].update(conditions[a.id]) if a.delay else conditions[a.id]
             self.condition[i] = on
             if on and not self.active[i]:
                 self.active[i] = self.unacked[i] = True
                 self.events.append(AlarmEvent(t, a.id, "raised"))
-            elif not on and self.active[i] and not a.latched:
+            elif not on and self.active[i] and not (a.latched and armed):
                 self.active[i] = False
                 self.events.append(AlarmEvent(t, a.id, "cleared"))
 

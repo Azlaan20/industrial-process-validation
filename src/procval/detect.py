@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 from .acquisition import Image
-from .design_model import G, DesignModel
+from .design_model import DesignModel, G
 from .signals import BY_TAG, TAGS, Quality
 from .supervisor import State
 from .timers import SCAN_S, TON
@@ -245,13 +245,13 @@ class Analytics:
         r: list[float | None] = [None] * 7
         # R1, R2: volume balance of each tank, as a slow observer that is corrected by the measured level
         if g("LT101", "FT101", "FT102"):
-            r[0] = h1 - hat[0]
-            hat[0] += SCAN_S * ((v["FT101"] - v["FT102"]) / m.area1 + t.observer * r[0])
+            e1 = r[0] = h1 - hat[0]
+            hat[0] += SCAN_S * ((v["FT101"] - v["FT102"]) / m.area1 + t.observer * e1)
         else:
             hat[0] = h1
         if g("LT102", "FT102", "FT103"):
-            r[1] = h2 - hat[1]
-            hat[1] += SCAN_S * ((v["FT102"] - v["FT103"]) / m.area2 + t.observer * r[1])
+            e2 = r[1] = h2 - hat[1]
+            hat[1] += SCAN_S * ((v["FT102"] - v["FT103"]) / m.area2 + t.observer * e2)
         else:
             hat[1] = h2
         # The flow transmitters are about 0.5 s slower than the drives, so the other inputs wait 5 scans.
@@ -344,4 +344,4 @@ class Analytics:
         return out
 
 
-__all__ = ["G", "STRATEGIES", "Analytics", "DetectorTuning", "Event", "Status", "isolate"]
+__all__ = ["STRATEGIES", "Analytics", "DetectorTuning", "Event", "G", "Status", "isolate"]
