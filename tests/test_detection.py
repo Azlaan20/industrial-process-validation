@@ -5,10 +5,11 @@ import math
 import pytest
 
 from procval.detect import Analytics, Cusum, Event, Status, isolate
-from procval.engine import RunConfig, Simulation
+from procval.engine import START_UP, RunConfig, Simulation, TimedCommand
 from procval.faults import Fault, leak_area
 from procval.metrics import score_events, summarise
 from procval.stochastic import CATALOGUE, Case, build, cases
+from procval.supervisor import Command
 
 
 @pytest.mark.parametrize(
@@ -22,15 +23,49 @@ from procval.stochastic import CATALOGUE, Case, build, cases
         ({"R2-"}, Status.NOT_IDENTIFIABLE, "leak2"),
         ({"R1+", "R3-"}, Status.ISOLATED, "bias:FT101"),
         ({"R1+", "R2-", "R4-"}, Status.ISOLATED, "scale:FT102"),
-        ({"R3-"}, Status.ISOLATED, "pump_degradation"),
+        ({"R3-", "R5-"}, Status.ISOLATED, "pump_degradation"),
+        ({"R3-"}, Status.NOT_IDENTIFIABLE, "bias:FT101"),
+        ({"R2-", "R4-"}, Status.NOT_IDENTIFIABLE, "scale:FT102"),
+        ({"R6s"}, Status.NOT_IDENTIFIABLE, "valve_slow"),
         ({"R4-"}, Status.SUSPECTED, "valve_fouling"),
         ({"R5+"}, Status.ISOLATED, "bias:PT101"),
+        ({"F5-"}, Status.ISOLATED, "scale:PT101"),
+        ({"F5-", "R3-"}, Status.NOT_IDENTIFIABLE, "bias:FT101"),
     ],
 )
 def test_isolation_table(evidence, status, cause):
     got, causes = isolate(evidence)
     assert got is status
     assert cause in causes
+
+
+def test_first_version_named_one_cause_too_early():
+    assert isolate({"R3-"}, design=1) == (Status.ISOLATED, ("pump_degradation",))
+    assert "scale:FT102" not in isolate({"R2-", "R4-"}, design=1)[1]
+
+
+def events(strategy, design=2, seed=3, **config):
+    s = Simulation(RunConfig(seed=seed, design=design, **config))
+    s.run()
+    return [e for e in s.analytics.events if e.strategy == strategy]
+
+
+def test_the_corrected_baseline_accepts_a_normal_start():
+    """With seed 4 the valve lags behind its command during the start, as in 328 of 744 runs of the first evaluation."""
+    assert len(events("threshold", design=1, seed=4, duration=40)) == 1
+    assert events("threshold", seed=4, duration=40) == []
+
+
+def test_slow_valve_and_small_pressure_error_are_found_by_the_new_checks():
+    step = (*START_UP, TimedCommand(230, Command.SET_SP2, 0.47))
+    slow = {"duration": 300, "faults": (Fault("valve_slow", 200, 300, 0.18),), "commands": step}
+    found = events("combined", **slow)
+    assert found
+    assert "valve_slow" in found[0].diagnosis()[1]
+    healthy = events("combined", duration=300, commands=step)
+    assert healthy == []
+    pressure = events("combined", duration=330, faults=(Fault("scale", 200, 330, 0.88, "PT101"),))
+    assert "scale:PT101" in pressure[0].diagnosis()[1]
 
 
 def test_two_lost_signals_are_not_blamed_on_one():

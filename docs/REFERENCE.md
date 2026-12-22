@@ -125,8 +125,8 @@ Outputs are enabled in RUNNING only.
 
 | Bit | Id | Meaning | Condition | Pump | Valve |
 |---|---|---|---|---|---|
-| 0 | I1 | Tank 1 high-high | level switch LSHH101 (0.90 m) | off |  |
-| 1 | I2 | Tank 2 high-high | level switch LSHH102 (0.90 m) |  | closed |
+| 0 | I1 | Tank 1 high-high | level switch LSHH101 or level LT101 (0.90 m) | off |  |
+| 1 | I2 | Tank 2 high-high | level switch LSHH102 or level LT102 (0.90 m) |  | closed |
 | 2 | I3 | Reservoir low-low | level switch LSLL100 (15 L) | off |  |
 | 3 | I4 | Communication lost | no valid fresh frame for 1.0 s | off | closed |
 | 4 | I5 | Emergency stop | simulated emergency stop pressed | off | closed |
@@ -145,6 +145,8 @@ Communication timeout: 1.0 s.
 The simulation role may inject faults, change the speed and load scenarios. It cannot operate the controller.
 
 ## Scenarios
+
+The scenarios of the second evaluation (K01 to K12) are in `src/procval/scenarios_v2.yaml`.
 
 47 scenarios. The checks of each one are in `src/procval/scenario_library.yaml`.
 

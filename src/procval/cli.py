@@ -53,8 +53,9 @@ def scenarios(a: argparse.Namespace) -> int:
 
 
 def evaluate(a: argparse.Namespace) -> int:
-    from . import evaluation as ev
+    from . import evaluation, evaluation2
 
+    ev = evaluation if a.protocol == 1 else evaluation2
     if a.action == "freeze":
         ev.freeze()
         return 0
@@ -121,6 +122,9 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("evaluate", help="frozen evaluation: freeze, run once, reproduce")
     s.add_argument("action", choices=["freeze", "run", "reproduce"])
     s.add_argument("--workers", type=int, default=workers)
+    s.add_argument(
+        "--protocol", type=int, choices=[1, 2], default=2, help="1: first evaluation, 14 of 15 met"
+    )
     s.add_argument("--part", type=int, default=0)
     s.add_argument("--parts", type=int, default=1)
     s.set_defaults(run=evaluate)

@@ -51,6 +51,17 @@ class DetectorTuning:
     settle: float = 120.0  # s after entry to RUNNING before the level limits count
     deviation: float = 0.05  # m
     deviation_delay: float = 30.0  # s
+    design: int = 2  # 1: rules of the first scored evaluation. Everything below belongs to design 2.
+    slow_speed: float = 0.15  # relative speed of the slow valve that is compared with the healthy one
+    slow_noise: float = 0.006  # allowance for a healthy valve that differs from the design model
+    slow_h: float = 40.0
+    fine_scale: float = 1.2e3  # Pa, scale of the pump head once it has been learned
+    fine_h: float = 20.0
+    fine_error: float = 0.05
+    learn_limit_2: float = 0.4
+    # The design model is trusted less when the plant moves away from the point where it was commissioned.
+    area_error: float = 0.12  # share of the level change that a wrong tank area may explain
+    curve_error: tuple[float, float, float] = (0.12, 0.35, 0.2)  # share of the change since commissioning
 
 
 @dataclass
@@ -59,16 +70,17 @@ class Event:
     start: float
     end: float | None = None
     evidence: list[tuple[float, str]] = field(default_factory=list)
+    design: int = 2
 
     def diagnosis(self, until: float = math.inf) -> tuple[Status, tuple[str, ...]]:
-        return isolate({e for t, e in self.evidence if t <= until})
+        return isolate({e for t, e in self.evidence if t <= until}, self.design)
 
 
 def _sensor(tag: str) -> tuple[str, ...]:
     return tuple(f"{k}:{tag}" for k in ("bias", "drift", "scale"))
 
 
-def isolate(evidence: set[str]) -> tuple[Status, tuple[str, ...]]:
+def isolate(evidence: set[str], design: int = 2) -> tuple[Status, tuple[str, ...]]:
     """Map evidence to causes. Several causes with the same signature are all returned."""
     for prefix, kinds, status in (
         ("LOST", ("loss", "dropout", "invalid"), Status.UNAVAILABLE),
@@ -95,18 +107,23 @@ def isolate(evidence: set[str]) -> tuple[Status, tuple[str, ...]]:
     if "R1" in r and "R2" in r:
         return Status.ISOLATED, _sensor("FT102")
     if "R3" in r:
+        if design >= 2 and "R5" not in r:  # a worn pump also loses pressure, a wrong flow meter hardly does
+            return Status.NOT_IDENTIFIABLE, ("pump_degradation", *_sensor("FT101"))
         return Status.ISOLATED, ("pump_degradation",)
-    if "R1" in r and "R4" in r:
-        return Status.ISOLATED, _sensor("LT101")
-    if "R2" in r and "R4" in r:
-        return Status.ISOLATED, _sensor("LT102")
+    if r & {"R1", "R2"} and "R4" in r:
+        level = _sensor("LT101" if "R1" in r else "LT102")
+        if (
+            design >= 2
+        ):  # the other balance would tell a wrong transfer flow from a wrong level, but it is slow
+            return Status.NOT_IDENTIFIABLE, (*level, *_sensor("FT102"))
+        return Status.ISOLATED, level
     if r == {"R1"}:
         return Status.SUSPECTED, ("leak1", *_sensor("LT101"))
     if r == {"R2"}:
         return Status.NOT_IDENTIFIABLE, ("leak2", "inflow2", *_sensor("FT103"), *_sensor("LT102"))
     if r == {"R4"}:
         return Status.SUSPECTED, ("valve_fouling",)
-    if r == {"R5"}:
+    if r == {"R5"} or (not r and any(e.startswith("F5") for e in evidence)):
         return Status.ISOLATED, _sensor("PT101")
     return Status.DETECTED, ()
 
@@ -138,10 +155,15 @@ class Analytics:
         self._cusum = [Cusum() for _ in range(7)]
         self._h_hat: list[float] | None = None
         self._f3 = self._f4 = self._f5 = 0.0
-        self._pump_lag = self._valve_lag = 0.0
+        self._pump_lag = self._valve_lag = self._slow_lag = 0.0
+        self._slow_sum = 0.0
+        self._fine = Cusum()
         self.gain = [1.0, 1.0, 1.0]  # learned correction of pump curve, valve law and pump head
         self.learned = False
         self._sums = [[0.0, 0.0] for _ in range(3)]
+        self._count = 0
+        self._point = [0.0, 0.0, 0.0]  # flow, transfer flow and pressure at commissioning
+        self._band = [0.0, 0.0]  # m, level error that a wrong tank area may cause now
         self._valve_history: deque[float] = deque([0.0] * 6, maxlen=6)
         self._speed_history: deque[float] = deque([0.0] * 6, maxlen=6)
         self._head_history: deque[float] = deque([0.0] * 6, maxlen=6)
@@ -188,7 +210,7 @@ class Analytics:
         if evidence:
             self._last[name] = t
             if ev is None:
-                ev = self._open[name] = Event(name, t)
+                ev = self._open[name] = Event(name, t, design=self.t.design)
                 self.events.append(ev)
             known = {e for _, e in ev.evidence}
             ev.evidence += [(t, e) for e in sorted(evidence - known)]
@@ -201,6 +223,9 @@ class Analytics:
         for c in self._cusum:
             c.reset()
         self._same = dict.fromkeys(TAGS, 0)
+        self._fine.reset()
+        self._slow_sum = 0.0
+        self._band = [0.0, 0.0]
 
     def _lost_signals(self, img: Image) -> set[str]:
         out = set()
@@ -226,6 +251,8 @@ class Analytics:
         rate = max(abs(h[0] - past[0]), abs(h[1] - past[1])) / (max(len(self._level_past) - 1, 1) * SCAN_S)
         if t["RATE"].update(judge and rate > 0.03):
             out.add("RATE")
+        if self.t.design >= 2:  # where a healthy drive is by now. The raw command alarms at every start.
+            pump, valve = self._pump_lag, self._valve_lag
         if t["PUMP"].update(g("ST101") and abs(pump - v["ST101"]) > 0.10):
             out.add("PUMP_FEEDBACK")
         if t["VALVE"].update(g("ZT101") and abs(valve - v["ZT101"]) > 0.10):
@@ -241,17 +268,20 @@ class Analytics:
         if self._h_hat is None:
             self._h_hat = [h1, h2]
             self._pump_lag, self._valve_lag = v["ST101"], v["ZT101"]
+            self._slow_lag = v["ZT101"]
         hat = self._h_hat
         r: list[float | None] = [None] * 7
         # R1, R2: volume balance of each tank, as a slow observer that is corrected by the measured level
         if g("LT101", "FT101", "FT102"):
             e1 = r[0] = h1 - hat[0]
             hat[0] += SCAN_S * ((v["FT101"] - v["FT102"]) / m.area1 + t.observer * e1)
+            self._widen(0, (v["FT101"] - v["FT102"]) / m.area1)
         else:
             hat[0] = h1
         if g("LT102", "FT102", "FT103"):
             e2 = r[1] = h2 - hat[1]
             hat[1] += SCAN_S * ((v["FT102"] - v["FT103"]) / m.area2 + t.observer * e2)
+            self._widen(1, (v["FT102"] - v["FT103"]) / m.area2)
         else:
             hat[1] = h2
         # The flow transmitters are about 0.5 s slower than the drives, so the other inputs wait 5 scans.
@@ -280,6 +310,11 @@ class Analytics:
             r[5] = v["ZT101"] - self._valve_lag
         if g("ST101"):
             r[6] = v["ST101"] - self._pump_lag
+        if (
+            t.design >= 2 and not self.learned
+        ):  # the curves of an unknown plant say nothing before commissioning
+            r[2] = r[3] = r[4] = None
+        now = (m.pump_flow(speed), m.valve_flow(position, dh), m.pressure(v["ST101"], flow))
         out = set()
         for i, x in enumerate(r):
             if x is None:
@@ -287,9 +322,49 @@ class Analytics:
                 self.residuals[i] = 0.0
                 continue
             scale = t.scale[i] * (t.unlearned if 2 <= i <= 4 and not self.learned else 1.0)
+            if t.design >= 2:
+                scale += self._doubt(i, now)
             z = self.residuals[i] = x / scale
             if self._cusum[i].update(z, t.k, t.h):
                 out.add(f"R{i + 1}{'+' if self._cusum[i].hi > t.h else '-'}")
+        if t.design >= 2:
+            out |= self._long_term(
+                r, img, valve, t.fine_scale + t.fine_error * abs(self.gain[2] * now[2] - self._point[2])
+            )
+        return out
+
+    def _widen(self, i: int, rate: float) -> None:
+        """The observer error that a wrong tank area causes follows the same dynamics as the observer itself."""
+        self._band[i] += SCAN_S * (self.t.area_error * abs(rate) - self.t.observer * self._band[i])
+
+    def _doubt(self, i: int, now: tuple[float, float, float]) -> float:
+        """What the residual may show without a fault, because the plant is not where it was commissioned."""
+        if i < 2:
+            return self._band[i]
+        if i > 4:
+            return 0.0
+        j = i - 2
+        return self.t.curve_error[j] * abs(self.gain[j] * now[j] - self._point[j])
+
+    def _long_term(self, r: list[float | None], img: Image, valve: float, fine: float) -> set[str]:
+        """Two checks that need more time, for faults that stay inside the limits of R5 and R6."""
+        t, m, out = self.t, self.m, set()
+        # pump head with a tighter scale, only after its factor has been learned
+        if r[4] is None or not self.learned:
+            self._fine.reset()
+        elif self._fine.update(r[4] / fine, t.k, t.fine_h):
+            out.add("F5" + ("+" if self._fine.hi > t.fine_h else "-"))
+        # Does the valve follow like a healthy one or like a slow one? A likelihood ratio of the two models.
+        rate = t.slow_speed * m.valve_rate
+        self._slow_lag += SCAN_S * min(
+            max((valve - self._slow_lag) * t.slow_speed / m.tau_valve, -rate), rate
+        )
+        if img.good("ZT101"):
+            z, n = img.values["ZT101"], t.slow_noise
+            step = ((z - self._valve_lag) ** 2 - (z - self._slow_lag) ** 2) / (2 * n * n)
+            self._slow_sum = min(max(self._slow_sum + min(max(step, -5.0), 5.0) - 0.05, 0.0), 2 * t.slow_h)
+            if self._slow_sum > t.slow_h:
+                out.add("R6s")
         return out
 
     def _learn(self, img: Image, pump: float, valve: float, head: float) -> None:
@@ -303,6 +378,7 @@ class Analytics:
             return
         if self._running <= t.learn_to:
             if img.good(*TAGS):
+                self._count += 1
                 measured = (img.values["FT101"], img.values["FT102"], img.values["PT101"])
                 for s, y, x in zip(self._sums, measured, (pump, valve, head), strict=True):
                     s[0] += y
@@ -310,7 +386,9 @@ class Analytics:
             return
         for i, (y, x) in enumerate(self._sums):
             if x > 0:
-                self.gain[i] = min(max(y / x, 1 - t.learn_limit), 1 + t.learn_limit)
+                limit = t.learn_limit if t.design < 2 else t.learn_limit_2
+                self.gain[i] = min(max(y / x, 1 - limit), 1 + limit)
+                self._point[i] = y / self._count
         self.learned = True
 
     def _signal_checks(self, img: Image) -> set[str]:

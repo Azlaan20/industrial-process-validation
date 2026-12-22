@@ -15,7 +15,8 @@
 ```
 uv sync
 uv run procval scenarios                     # development and tuning scenarios
-uv run procval evaluate reproduce            # the complete held-out evaluation again
+uv run procval evaluate reproduce            # the second held-out evaluation again
+uv run procval evaluate reproduce --protocol 1   # the first one
 uv run procval report --check                # tables equal the stored results
 uv run procval performance                   # timing on your computer
 uv run python scripts/figures.py             # all figures

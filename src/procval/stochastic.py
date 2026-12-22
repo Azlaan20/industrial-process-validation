@@ -82,7 +82,7 @@ def cases(seeds: range) -> list[Case]:
     return out + [Case(s, r, -1) for r in names for s in seeds]
 
 
-def build(c: Case, detector: DetectorTuning | None = None) -> RunConfig:
+def build(c: Case, detector: DetectorTuning | None = None, design: int = 2) -> RunConfig:
     rng = np.random.default_rng([c.seed, c.entry + 1, list(REGIMES).index(c.regime)])
     spread = REGIMES[c.regime]
     mismatch = {k: float(1 + rng.uniform(-spread, spread)) for k in MISMATCHED}
@@ -117,12 +117,13 @@ def build(c: Case, detector: DetectorTuning | None = None) -> RunConfig:
         faults=tuple(faults),
         commands=commands,
         detector=detector,
+        design=design,
     )
 
 
-def run_case(c: Case, detector: DetectorTuning | None = None) -> dict[str, Any]:
+def run_case(c: Case, detector: DetectorTuning | None = None, design: int = 2) -> dict[str, Any]:
     """Run one case and return a plain, storable result."""
-    config = build(c, detector)
+    config = build(c, detector, design)
     sim = Simulation(config)
     tr = sim.run()
     e = CATALOGUE[c.entry] if c.entry >= 0 else None

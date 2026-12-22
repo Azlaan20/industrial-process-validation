@@ -39,6 +39,25 @@ After that a change of a frozen file makes a test fail. A later fix would be sco
 
 The file that calculates the summary, `evaluation.py`, is not frozen. The raw runs are stored, so the summary can be calculated again by anybody.
 
+## Second protocol
+
+The first held-out set has been seen, so it is now development data. The changes that followed from it (H11, the baseline and more kinds of faults) are tested on new seeds with [`protocol_v2.yaml`](../evaluation/protocol_v2.yaml). The freeze, the single run and the stored raw runs work as above, in `freeze_v2.json` and `held_out_v2.json`. This time the scoring code is frozen too.
+
+| Experiment | Seeds | Runs |
+|---|---|---|
+| Held-out scenarios of the first protocol and 12 new ones | - | 28 |
+| Detection, as in the first protocol | 5000 to 5023 | 744 |
+| Control: PI, first version, second version | 5000 to 5019 | 180 |
+| Anti-windup on and off | 5000 to 5019 | 40 |
+| A valve gets fouled and becomes free again, both versions | 5200 to 5239 | 80 |
+| Plant parameters off by 10 to 15 %, and two plants with **other equations** (pipe friction and dead band, tapered vessels) | from 5300 | 576 |
+| Two different faults at once | 5300 to 5419 | 120 |
+| One level switch dead, stuck, or dead together with a wrong transmitter, both versions | 5400 to 5419 | 160 |
+
+The 15 limits of the first protocol stay as they were. Nine are new. The false alarms of the baseline are one of them: the first comparison was unfair, because a wrong start-up check gave the baseline 328 false alarms.
+
+*Known before the run, from development seeds:* a dead switch together with a transmitter that reads 30 % too low does not stop the inflow, and the tank overflows. This is shown, not scored.
+
 ## Scoring rules
 
 **Detection.** One fault counts once.

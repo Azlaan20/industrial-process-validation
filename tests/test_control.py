@@ -5,9 +5,13 @@ import math
 import numpy as np
 import pytest
 
+from procval.acquisition import Image
 from procval.control import CONTROLLERS, PI, LevelController, Tuning
 from procval.control_study import run_control, run_windup
+from procval.engine import RunConfig, Simulation
+from procval.faults import Fault
 from procval.metrics import recovery_time, step_response, wilson
+from procval.signals import Quality
 
 
 @pytest.fixture(scope="module")
@@ -37,6 +41,37 @@ def test_feedforward_decouples_the_tanks(study):
 def test_anti_windup():
     a, b = run_windup(True), run_windup(False)
     assert a["overshoot"] < 5 < b["overshoot"]
+
+
+def fouled(design):
+    """Largest deviation of tank 2 after a restriction of the valve disappears."""
+    fault = Fault("valve_fouling", 220, 380, 0.6)
+    tr = Simulation(RunConfig(duration=450, seed=1, faults=(fault,), design=design)).run()
+    return float(np.abs(tr["true_h2"] - tr["target2"])[tr["t"] >= 380].max()), tr
+
+
+def test_measured_valve_capacity_leaves_nothing_in_the_integral():
+    """The reason for the missed limit in H11: the integral had learned the restriction and kept it."""
+    (old, _), (new, tr) = fouled(1), fouled(2)
+    assert old > 0.025
+    assert new < 0.012
+    assert tr["state"][-1] == 3
+
+
+def test_capacity_is_limited_held_and_reset():
+    c, img = LevelController(), Image()
+    img.values.update(LT101=0.6, LT102=0.4, ZT101=0.6, FT102=0.0, FT103=3e-4)
+    for tag in img.quality:
+        img.quality[tag] = Quality.GOOD
+    for _ in range(600):
+        c.update(img, 0.6, 0.4, 0.1)
+    assert c.capacity == pytest.approx(0.3, abs=1e-3)  # no flow at all is a broken meter, not a tiny valve
+    img.quality["FT102"] = Quality.BAD
+    c.update(img, 0.6, 0.4, 0.1)
+    assert c.capacity == pytest.approx(0.3, abs=1e-3)
+    c.reset()
+    assert c.capacity == 1.0
+    assert LevelController("pi").adapt is False
 
 
 def test_tuning_rule():

@@ -9,6 +9,8 @@ from scipy.integrate import solve_ivp
 
 from procval.design_model import DesignModel
 from procval.physics import (
+    Q_REF,
+    VARIANTS,
     PlantInputs,
     PlantParams,
     PlantState,
@@ -37,6 +39,29 @@ def test_volume_is_conserved_with_leaks_overflow_and_inflow():
         assert total_volume(P, s) == pytest.approx(first, abs=1e-12)
     assert s.lost > 1e-3
     assert s.added == pytest.approx(5e-5 * 600)
+
+
+@pytest.mark.parametrize("name", [n for n in VARIANTS if n != "standard"])
+def test_other_plant_structures(name):
+    """Volume is conserved, the changed laws hold, and the difference from the standard plant is visible."""
+    p = PlantParams(**VARIANTS[name])
+    u = PlantInputs(pump_cmd=0.65, valve_cmd=0.6, leak1=1e-5)
+    s, first = START, total_volume(p, START)
+    for _ in range(3000):
+        s = step(p, s, u, 0.1)
+        assert total_volume(p, s) == pytest.approx(first, abs=1e-6)
+    assert abs(s.h1 - run(P, START, u, 300).h1) > 0.01
+    for speed in (0.45, 0.6, 1.0):
+        q = pump_flow(p, speed)
+        loss = p.pipe_k * Q_REF ** (2 - p.pipe_exp) * q**p.pipe_exp
+        head = p.pump_head * speed**2 - p.droop * speed * q - p.pump_k * q * q
+        assert head == pytest.approx(p.static_head + loss, abs=1e-6)
+
+
+def test_dead_band_of_the_valve():
+    p, near = PlantParams(dead_band=0.01), replace(START, valve=0.5)
+    assert run(p, near, PlantInputs(valve_cmd=0.505), 5).valve == 0.5
+    assert run(p, near, PlantInputs(valve_cmd=0.55), 20).valve == pytest.approx(0.54, abs=0.011)
 
 
 def test_step_size_is_small_enough():

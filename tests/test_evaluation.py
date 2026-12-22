@@ -6,10 +6,12 @@ import math
 import pytest
 
 from procval import evaluation as ev
+from procval import evaluation2 as ev2
 from procval.cli import main
 from procval.performance import own_peak_mb, quantiles
 from procval.replay import CHOSEN, record
 from procval.scenarios import load
+from procval.stochastic import CATALOGUE, Case
 
 
 def test_seeds_are_separate():
@@ -72,7 +74,51 @@ def test_stored_summary_follows_from_the_stored_runs():
     again = json.loads(json.dumps(ev.summary(r["raw"])))
     assert again == r["summary"]
     assert ev.gates(r["summary"], ev.protocol()["acceptance"]) == r["gates"]
-    assert ev.changed_since_freeze() == []
+
+
+@pytest.mark.skipif(not ev2.RESULT.exists(), reason="not scored yet")
+def test_second_result_follows_from_the_stored_runs_and_the_frozen_files():
+    r = json.loads(ev2.RESULT.read_text(encoding="utf-8"))
+    assert json.loads(json.dumps(ev2.summary(r["raw"]))) == r["summary"]
+    assert ev2.gates(r["summary"], ev2.protocol()) == r["gates"]
+    assert ev2.changed_since_freeze() == []
+
+
+def test_second_protocol_uses_new_seeds_and_the_same_limits():
+    p, q = ev.protocol(), ev2.protocol()
+    assert q["acceptance"] == {k: p["acceptance"][k] for k in q["acceptance"]}
+    first = [p[k]["first_seed"] + p[k]["seeds"] for k in ("detection", "control", "sensitivity")]
+    assert all(
+        q[k]["first_seed"] > max(first) for k in ("detection", "control", "restore", "extended", "switches")
+    )
+    ids = [s.id for s in ev2.scenarios()]
+    assert len(ids) == len(set(ids)) == 28
+    assert "H11" in ids
+
+
+def test_second_protocol_on_development_seeds():
+    """Every kind of run once, then summary and limits."""
+    jobs = ev2.workload(ev2.protocol())
+    slow = next(i for i, e in enumerate(CATALOGUE) if e.kind == "valve_slow")
+    chosen = {
+        "scenarios": [next(s for s in load() if s.id == "R05")],
+        "detection": [Case(3, g, i) for g, i in (("small", slow), ("medium", -1))],
+        "control": [(k, 3, "small", d) for k, d in (("pi", 2), ("pi_ff", 1), ("pi_ff", 2))],
+        "windup": [(True, 3), (False, 3)],
+        "restore": [(3, 1), (3, 2)],
+        "extended": [(g, 3, i, 0.15) for g in ("far", "piping", "vessels") for i in (slow, -1)],
+        "pairs": [3],
+        "switches": [(3, d, m) for d in (1, 2) for m in ("healthy", "dead", "stuck_on", "double")],
+    }
+    assert chosen.keys() == jobs.keys()
+    raw = json.loads(json.dumps({k: [jobs[k][0](x) for x in items] for k, items in chosen.items()}))
+    s = ev2.summary(raw)
+    assert len(ev2.gates(s, ev2.protocol())) == 24
+    # the reasons for the second version
+    assert s["restore"]["version 1"]["restored"]["max"] > 2 * s["restore"]["version 2"]["restored"]["max"]
+    assert s["switches"]["version 1, dead"]["tripped"] == 0
+    assert s["switches"]["version 2, dead"]["tripped"] == 1
+    assert s["detection"]["threshold"]["false_positives"] == 0
 
 
 def test_complete_path_on_development_seeds(tmp_path, monkeypatch):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass
 
 from .acquisition import Image
@@ -48,6 +49,9 @@ class Tuning:
     nominal_valve: float = 0.58
     weight: float = 0.6  # setpoint weight of the proportional part (two-degree-of-freedom PI)
     band: float = 0.03  # m, half width of the on-off hysteresis
+    tau_capacity: float = 2.0  # s, filter of the measured valve capacity
+    capacity_lo: float = 0.3  # limits of the measured valve capacity, relative to the design valve
+    capacity_hi: float = 1.3
 
 
 class LevelController:
@@ -56,6 +60,10 @@ class LevelController:
     ``pi_ff`` calculates flows and converts them with the inverse pump and valve curves. It adds the measured
     transfer flow to the pump demand and the measured outlet flow to the valve demand. The first term removes the
     interaction between the tanks to first order, the second rejects demand changes early.
+
+    With ``adapt`` the inverse valve curve uses the measured capacity of the valve. A fouled valve is then corrected
+    by a factor, not by the integral, so the integral holds nothing that would have to be undone when the
+    restriction suddenly disappears.
     """
 
     def __init__(
@@ -64,10 +72,16 @@ class LevelController:
         tuning: Tuning | None = None,
         model: DesignModel | None = None,
         anti_windup: bool = True,
+        adapt: bool = True,
     ) -> None:
         if kind not in CONTROLLERS:
             raise ValueError(f"unknown controller {kind!r}")
         self.kind = kind
+        self.adapt = adapt and kind == "pi_ff"
+        self.capacity = 1.0  # measured flow of the transfer valve over the flow of the design valve
+        self._past: deque[tuple[float, float]] = deque(
+            maxlen=6
+        )  # valve position and head, for the slower flow signal
         self.tuning = t = tuning or Tuning()
         self.model = m = model or DesignModel()
         kc1, ti1 = m.area1 / (t.tc1 + t.theta), 4 * (t.tc1 + t.theta)
@@ -96,6 +110,8 @@ class LevelController:
         self._ff12 = self._ff_out = 0.0
         self._slow = None
         self._pump_on = self._valve_on = False
+        self.capacity = 1.0
+        self._past.clear()
 
     @property
     def saturated(self) -> bool:
@@ -128,5 +144,22 @@ class LevelController:
         self._ff12 += (target12 - self._ff12) * dt / 1.0
         self._ff_out += (target_out - self._ff_out) * dt / 1.0
         q1 = self.pi1.update(e1, self._ff12, dt)
+        if self.adapt:
+            self._measure_capacity(img, h1 - h2, dt)
+            # The largest flow that the valve can pass now, so the integral stops when the valve is fully open.
+            self.pi2.hi = min(max(self.capacity * m.valve_flow(1.0, max(h1 - h2, 0.0)), 1e-5), m.q_max)
         q2 = self.pi2.update(e2, self._ff_out, dt)
-        return m.pump_speed(q1), m.valve_opening(q2, h1 - h2)
+        return m.pump_speed(q1), m.valve_opening(q2 / self.capacity, h1 - h2)
+
+    def _measure_capacity(self, img: Image, head: float, dt: float) -> None:
+        """Held while a signal is missing or while the flow is too small to say anything."""
+        t = self.tuning
+        if not img.good("FT102", "ZT101", "LT101", "LT102"):
+            self._past.clear()
+            return
+        self._past.append((img.values["ZT101"], head))
+        expected = self.model.valve_flow(*self._past[0])
+        if len(self._past) < 6 or expected < 5e-5:
+            return
+        ratio = min(max(img.values["FT102"] / expected, t.capacity_lo), t.capacity_hi)
+        self.capacity += (ratio - self.capacity) * dt / t.tau_capacity

@@ -1,0 +1,45 @@
+# Second evaluation protocol. Fixed and committed before the second version was run on any held-out seed.
+# The first protocol and its result (14 of 15 limits met) stay unchanged. Development used the seeds 1 to 99.
+
+detection:            # 28 fault types with every seed, plus fault-free runs in each regime
+  first_seed: 5000
+  seeds: 24
+control:              # PI, and PI with feedforward in the first and in the second version, on the same runs
+  first_seed: 5000
+  seeds: 20
+restore:              # a valve gets fouled and becomes free again, random size and time, both versions
+  first_seed: 5200
+  seeds: 40
+extended:             # other plants and combined faults
+  first_seed: 5300
+  seeds: 6            # per fault type
+  far_mismatch: 0.15  # largest deviation of a plant parameter. The first protocol stopped at 0.10
+  variants: [piping, vessels]
+  pairs: 120          # two different faults at the same time, chosen at random
+switches:             # one level switch dead or stuck on, together with a cause for a high level
+  first_seed: 5400
+  seeds: 20
+
+# The limits of the first protocol, unchanged. The baseline behind "recall_gain" now has a correct start-up check.
+acceptance:
+  recall: 0.90
+  precision: 0.80
+  recall_gain: 0.10
+  false_alarms_per_hour: 0.5
+  settling_tank1: 90      # s
+  settling_tank2: 60      # s
+  overshoot: 3            # % of the step
+  steady_error: 0.002     # m
+  disturbance_peak: 0.008 # m
+  iae_better_than_pi: 0.90
+
+additional:
+  restore_deviation: 0.030      # m, 95 % of the runs, the limit that H11 missed
+  baseline_false_alarms: 0.5    # per hour. If the baseline misses it, the comparison is not fair
+  baseline_precision: 0.80
+  far_recall: 0.85
+  far_false_alarms: 1.0         # per hour
+  variant_recall: 0.80          # each variant
+  variant_false_alarms: 1.0     # per hour, each variant
+  pair_recall: 0.95             # at least one of the two faults is reported
+  switch_open: 0                # runs with one failed switch in which the valve stays open above the limit

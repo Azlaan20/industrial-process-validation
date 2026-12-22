@@ -54,6 +54,7 @@ class Scenario(Strict):
     controller: str = "pi_ff"
     auto_start: bool = True
     noise: float = 1.0
+    variant: str = "standard"
     initial: dict[str, float] = {}
     mismatch: dict[str, float] = {}
     commands: tuple[CommandSpec, ...] = ()
@@ -61,7 +62,7 @@ class Scenario(Strict):
     expect: tuple[dict[str, Any], ...]
     critical: bool = False  # contains an interlock condition that must act
 
-    def config(self) -> RunConfig:
+    def config(self, design: int = 2) -> RunConfig:
         own = tuple(TimedCommand(c.t, Command[c.do], c.value, Role(c.role)) for c in self.commands)
         faults = tuple(
             Fault(
@@ -83,6 +84,8 @@ class Scenario(Strict):
             commands=(START_UP if self.auto_start else ()) + own,
             initial=PlantState(**{"h1": 0.30, "h2": 0.20, **self.initial}),
             historian=True,
+            design=design,
+            variant=self.variant,
         )
 
 
@@ -259,8 +262,8 @@ def standing_checks(sim: Simulation, tr: Trace) -> list[Check]:
     ]
 
 
-def evaluate(sc: Scenario) -> tuple[Simulation, Trace, list[Check]]:
-    sim = Simulation(sc.config())
+def evaluate(sc: Scenario, design: int = 2) -> tuple[Simulation, Trace, list[Check]]:
+    sim = Simulation(sc.config(design))
     tr = sim.run()
     checks = standing_checks(sim, tr)
     for item in sc.expect:
@@ -271,8 +274,8 @@ def evaluate(sc: Scenario) -> tuple[Simulation, Trace, list[Check]]:
     return sim, tr, checks
 
 
-def run_scenario(sc: Scenario) -> dict[str, Any]:
-    _, _, checks = evaluate(sc)
+def run_scenario(sc: Scenario, design: int = 2) -> dict[str, Any]:
+    _, _, checks = evaluate(sc, design)
     return {
         "id": sc.id,
         "title": sc.title,

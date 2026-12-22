@@ -41,6 +41,18 @@ This makes the loop gain almost constant over the working range.
 
 The flow through the valve leaves tank 1 and enters tank 2, so every move of the valve disturbs tank 1. The controller adds the measured transfer flow to the demand on the pump. It also adds the measured outlet flow to the demand on the valve. Both are filtered with 1 s. If a flow meter is lost, its term fades out and the integral takes over (scenario S03).
 
+## Measured valve capacity
+
+Second version, after scenario H11 of the first evaluation. A fouled valve passes less flow than its curve says. In the first version the integral corrected this by asking for more flow. When the restriction disappeared, the integral had to unwind, and tank 2 overshot by 31.3 mm.
+
+The error is a **factor**, not an offset, so it now gets a factor. The controller compares the measured transfer flow with the flow of the design valve at the measured position and head:
+
+$$c = \frac{q_{FT102}}{q_{design}(x_{ZT101},\,h_1-h_2)},\qquad x = f^{-1}(q/c)$$
+
+$c$ is filtered with 2 s, limited to 0.3 to 1.3, and held while a signal is missing or the flow is too small. The upper limit of the integral is the largest flow the valve can pass now, so the integral stops when the valve is fully open.
+
+The price: a wrong FT102, ZT101 or level now also acts through the capacity. Interlocks and alarms do not use it.
+
 ## Setpoint weighting
 
 A PI controller on an integrator overshoots after a setpoint step even with real poles, because of its zero. The proportional part therefore sees only 60 % of a setpoint change at once and the rest through a filter with $T_i$. The first version did not do this and overshot by 14 %. Setpoints also move at most 2 cm/s.

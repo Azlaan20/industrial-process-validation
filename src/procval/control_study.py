@@ -26,6 +26,7 @@ def run_control(
     noise: float = 1.0,
     tuning: Tuning | None = None,
     poll_every: int = 1,
+    design: int = 2,
 ) -> dict[str, Any]:
     """Setpoint step on tank 1, setpoint step on tank 2, demand step. ``regime`` None is the nominal plant."""
     mismatch: dict[str, float] = {}
@@ -42,6 +43,7 @@ def run_control(
             mismatch=mismatch,
             tuning=tuning,
             poll_every=poll_every,
+            design=design,
             commands=SEQUENCE,
             faults=(Fault("demand", T_DEMAND, T_END, 0.62),),
         )
@@ -77,14 +79,16 @@ def max_nan(a: float, b: float) -> float:
     return math.nan if math.isnan(a) or math.isnan(b) else max(a, b)
 
 
-def run_windup(anti_windup: bool, seed: int = 1) -> dict[str, Any]:
+def run_windup(anti_windup: bool, seed: int = 1, design: int = 2) -> dict[str, Any]:
     """Large setpoint step that drives the pump to its limit for a long time."""
     commands = (
         *START_UP,
         TimedCommand(5.0, Command.SET_SP1, 0.35),
         TimedCommand(250.0, Command.SET_SP1, 0.75),
     )
-    sim = Simulation(RunConfig(duration=520, seed=seed, anti_windup=anti_windup, commands=commands))
+    sim = Simulation(
+        RunConfig(duration=520, seed=seed, anti_windup=anti_windup, commands=commands, design=design)
+    )
     tr = sim.run()
     r = step_response(tr["t"], tr["true_h1"], 250.0, 520.0, 0.75)
     return {

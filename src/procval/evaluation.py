@@ -2,6 +2,10 @@
 
 ``freeze`` stores the hash of every file that can influence a result. ``run`` refuses to score when one of them
 has changed or when a result exists already, so the first scored result cannot be replaced unnoticed.
+
+This is the first protocol. The code has been developed further since then. ``design=1`` selects the controller, the
+detector and the interlocks of that time, so ``reproduce`` still gives the stored result. New work is scored by the
+second protocol in ``evaluation2.py``.
 """
 
 from __future__ import annotations
@@ -17,6 +21,7 @@ import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime
+from functools import partial
 from importlib import metadata
 from pathlib import Path
 from typing import Any
@@ -103,11 +108,11 @@ def environment() -> dict[str, Any]:
 
 def _control(args: tuple[str, int, str | None, float, int]) -> dict[str, Any]:
     name, seed, regime, noise, poll = args
-    return run_control(name, seed, regime, noise, poll_every=poll)
+    return run_control(name, seed, regime, noise, poll_every=poll, design=1)
 
 
 def _windup(args: tuple[bool, int]) -> dict[str, Any]:
-    return run_windup(*args)
+    return run_windup(*args, design=1)
 
 
 def workload(p: dict[str, Any]) -> dict[str, tuple[Callable[[Any], Any], list[Any]]]:
@@ -119,15 +124,15 @@ def workload(p: dict[str, Any]) -> dict[str, tuple[Callable[[Any], Any], list[An
     if len(chosen) != len(s["faults"]):
         raise ValueError("unknown fault in the sensitivity study")
     return {
-        "scenarios": (run_scenario, [x for x in load() if x.group == "held_out"]),
-        "detection": (run_case, cases(seeds)),
+        "scenarios": (partial(run_scenario, design=1), [x for x in load() if x.group == "held_out"]),
+        "detection": (partial(run_case, design=1), cases(seeds)),
         "control": (
             _control,
             [(k, n, r, 1.0, 1) for k in c["controllers"] for r in REGIMES for n in c_seeds],
         ),
         "windup": (_windup, [(a, n) for a in (True, False) for n in c_seeds]),
         "strength": (
-            run_case,
+            partial(run_case, design=1),
             [Case(n, "medium", i, x) for i in chosen for x in s["strengths"] for n in s_seeds],
         ),
         "noise": (

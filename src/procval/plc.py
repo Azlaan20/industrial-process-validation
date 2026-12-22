@@ -29,12 +29,14 @@ class Rejection:
 
 
 class Plc:
-    def __init__(self, link: Link, controller: LevelController | None = None) -> None:
+    def __init__(
+        self, link: Link, controller: LevelController | None = None, interlocks: Interlocks | None = None
+    ) -> None:
         self.link = link
         self.acquisition = Acquisition()
         self.controller = controller or LevelController()
         self.supervisor = Supervisor()
-        self.interlocks = Interlocks()
+        self.interlocks = interlocks or Interlocks()
         self.alarms = AlarmManager()
         self.model = DesignModel()
         self.target = [0.60, 0.40]  # m, setpoints from the operator
@@ -154,8 +156,8 @@ class Plc:
         speed = (self.valve - self._valve_ref) / self.model.tau_valve
         self._valve_ref += min(max(speed, -self.model.valve_rate), self.model.valve_rate) * SCAN_S
         return {
-            "LAHH101": s.lshh101,
-            "LAHH102": s.lshh102,
+            "LAHH101": self.interlocks.condition[0],
+            "LAHH102": self.interlocks.condition[1],
             "LAH101": self._high[0].state,
             "LAH102": self._high[1].state,
             "LAL101": settled and self._low[0].state,

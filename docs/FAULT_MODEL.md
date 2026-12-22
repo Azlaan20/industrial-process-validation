@@ -8,6 +8,7 @@
 | Actuator | pump_degradation, pump_limit, pump_trip, valve_slow, valve_stuck | factor on head, speed limit, factor on the valve speed |
 | Process | leak1, leak2, inflow2, valve_fouling, demand | flow in m³/s at 0.5 m, flow, factor on the valve area, opening |
 | Communication | delay, drop, duplicate, reorder, corrupt, interrupt | seconds or probability |
+| Level switch | switch_off, switch_on for LSHH101, LSHH102, LSLL100 | none |
 | Software | controller_restart, historian_down, analytics_crash, estop | none |
 
 A change of demand is normal operation and must **not** raise a detection. Every injected fault has a start, an end and a size, so the truth is known.
@@ -16,7 +17,7 @@ The sizes of the main experiment were set from the model before the held-out run
 
 ## Three strategies on the same data
 
-**Limits (baseline).** Limits for level, deviation from the setpoint, rate of change, actuator feedback and pump flow, with delays.
+**Limits (baseline).** Limits for level, deviation from the setpoint, rate of change, actuator feedback and pump flow, with delays. In the first version the check "valve does not follow" compared the position with the command itself and gave false alarms at the start. Now it compares with the command after the normal lag of the actuator.
 
 **Residuals.** Seven differences between measurements that belong together:
 
@@ -41,6 +42,18 @@ R1 and R2 are slow observers: the level is predicted from the flows and correcte
 The curves of the plant differ from the design model by up to 10 %. In the second minute of RUNNING the detector learns one fixed factor for each of R3, R4 and R5. Before that these residuals count three times less.
 
 This assumes a healthy plant in that minute. A fault that is already there would be learned as normal, up to 25 %.
+
+## Changes in the second version
+
+| Weakness of the first version | Change |
+|---|---|
+| Slow valve, 9 of 24 missed | evidence R6s: a likelihood ratio between a healthy and a slow valve, summed over all movements |
+| Pressure transmitter, 13 of 24 missed | evidence F5: a second CUSUM on R5 with a tighter scale, active after commissioning |
+| FT101 named as a worn pump | a worn pump also loses pressure (R5), a wrong flow meter hardly does. Without R5 the answer names **both** and says that they cannot be told apart |
+| FT102 named as a level sensor | both change R4 and one balance. The answer now names both |
+| Plants with other equations gave 5 to 11 false alarms per hour in development | R3 to R5 are silent before commissioning. Afterwards their limits grow with the distance from the point of commissioning: by 12, 35 and 20 % of the change of flow or head since then. R1 and R2 accept a tank area that is 12 % wrong |
+
+The last change costs sensitivity far away from the point of commissioning. The learned factors may now be off by up to 40 % instead of 25 %.
 
 ## Naming the cause
 

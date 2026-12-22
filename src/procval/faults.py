@@ -18,10 +18,12 @@ SENSOR_KINDS = (
 ACTUATOR_KINDS = ("pump_degradation", "pump_limit", "pump_trip", "valve_slow", "valve_stuck")
 PROCESS_KINDS = ("leak1", "leak2", "inflow2", "valve_fouling", "demand")
 COMM_KINDS = ("comm_delay", "comm_drop", "comm_duplicate", "comm_reorder", "comm_corrupt", "comm_interrupt")
+SWITCH_KINDS = ("switch_off", "switch_on")  # a level switch that never reports, or always reports
+SWITCHES = ("LSHH101", "LSHH102", "LSLL100")
 SOFTWARE_KINDS = ("controller_restart", "historian_down", "analytics_crash", "estop")
 # A changed demand is normal operation. Every other kind counts as a fault.
 DISTURBANCE_KINDS = ("demand",)
-ALL_KINDS = SENSOR_KINDS + ACTUATOR_KINDS + PROCESS_KINDS + COMM_KINDS + SOFTWARE_KINDS
+ALL_KINDS = SENSOR_KINDS + ACTUATOR_KINDS + PROCESS_KINDS + SWITCH_KINDS + COMM_KINDS + SOFTWARE_KINDS
 
 
 @dataclass(frozen=True)
@@ -43,6 +45,8 @@ class Fault:
             raise ValueError("magnitude must be finite")
         if self.kind in SENSOR_KINDS and self.target not in BY_TAG:
             raise ValueError(f"sensor fault needs a sensor tag, got {self.target!r}")
+        if self.kind in SWITCH_KINDS and self.target not in SWITCHES:
+            raise ValueError(f"switch fault needs a level switch, got {self.target!r}")
 
     @property
     def label(self) -> str:
@@ -105,6 +109,12 @@ class Injector:
             elif k == "invalid":  # the device claims a good reading but sends an impossible value
                 value = BY_TAG[tag].hi * 2
         return value, ok
+
+    def switch(self, tag: str, t: float, value: bool) -> bool:
+        for f in self.faults:
+            if f.kind in SWITCH_KINDS and f.target == tag and f.start <= t < f.end:
+                value = f.kind == "switch_on"
+        return value
 
     def plant(self, t: float, p: PlantParams, u: PlantInputs) -> tuple[PlantParams, PlantInputs]:
         for f in self.faults:
