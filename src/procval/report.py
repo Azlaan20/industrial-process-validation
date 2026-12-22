@@ -148,7 +148,7 @@ def sections() -> list[dict[str, Any]]:
                     pct(v["combined"]["precision"]),
                     num(v["combined"]["false_alarms_per_hour"], 2),
                 ]
-                for k, v in s["detection_by_regime"].items()
+                for k, v in sorted(s["detection_by_regime"].items(), key=lambda x: "sml".index(x[0][0]))
             ],
         )  # fmt: skip
     )

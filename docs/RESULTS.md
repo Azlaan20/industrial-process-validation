@@ -94,9 +94,9 @@ Plant parameters differ from the design model by up to 2, 5 or 10 %.
 
 | Mismatch | Recall | Precision | False alarms per hour |
 |---|---|---|---|
+| small | 96.9 % | 100.0 % | 0.00 |
 | medium | 96.4 % | 100.0 % | 0.00 |
 | large | 96.4 % | 98.2 % | 0.14 |
-| small | 96.9 % | 100.0 % | 0.00 |
 
 ## Controllers
 

@@ -13,6 +13,7 @@ import numpy as np
 
 mpl.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.ticker import NullFormatter, ScalarFormatter
 
 from procval.control_study import SEQUENCE, T_DEMAND, T_END
 from procval.engine import START_UP, RunConfig, Simulation, TimedCommand
@@ -37,6 +38,8 @@ LIBRARY = {s.id: s for s in load()}
 
 
 def save(fig: Any, name: str, note: str = "Simulation") -> None:
+    room = 0.17 / fig.get_figheight()  # keeps the note clear of the axis labels
+    fig.get_layout_engine().set(rect=(0, room, 1, 1 - room))
     fig.text(0.995, 0.002, note, ha="right", va="bottom", fontsize=7, color="#5c6166")
     fig.savefig(OUT / f"{name}.png", metadata={"Software": ""})
     plt.close(fig)
@@ -128,6 +131,10 @@ def controller_comparison(raw: dict[str, Any]) -> None:
                 fontsize=8,
             )
         ax.set_xscale("log")
+        ax.xaxis.set_minor_formatter(NullFormatter())
+        ax.xaxis.set_major_formatter(ScalarFormatter())
+        if title.startswith("Actuator"):
+            ax.set_xticks([20, 30, 40])
         ax.set_title(title)
         ax.grid(axis="y", visible=False)
         ax.margins(x=0.15, y=0.15)
@@ -150,7 +157,7 @@ def disturbance() -> None:
         ylabel="Tank 2: deviation in mm",
         title="Demand valve from 50 to 62 %",
     )
-    ax.legend(loc="lower right", fontsize=8)
+    ax.legend(loc="center right", fontsize=8)
     save(fig, "disturbance_recovery")
 
 
@@ -191,7 +198,7 @@ def fault_trajectories() -> None:
         ax.set(title=sc.title, xlim=(200, sc.duration), ylabel="Tank 1 in m")
     axes[1].axhline(0.9, color=GREY, lw=1)
     axes[1].text(202, 0.905, "interlock switch", fontsize=8, color="#5c6166")
-    axes[0].legend(ncols=3, fontsize=8, loc="upper right")
+    axes[0].legend(ncols=3, fontsize=8, loc="center", bbox_to_anchor=(0.72, 0.42))
     axes[-1].set_xlabel("Time in s")
     save(fig, "fault_trajectories")
 
@@ -255,7 +262,7 @@ def strength(s: dict[str, Any]) -> None:
         ax.set_title(fault, fontsize=9)
     fig.supxlabel("Size of the fault, 1 = as in the main experiment", fontsize=9)
     fig.supylabel("Found in %", fontsize=9)
-    axes[0, 0].legend(fontsize=7, loc="center right")
+    fig.legend(*axes[0, 0].get_legend_handles_labels(), ncols=2, fontsize=8, loc="outside upper right")
     save(fig, "fault_strength", "Simulation, 10 runs per point")
 
 
@@ -293,7 +300,7 @@ def noise_and_polling(s: dict[str, Any]) -> None:
     axes[2].plot([k * 0.1 for k, _ in p], [x["iae"]["median"] for _, x in p], "o-", color=BLUE)
     axes[2].set(title="IAE in m s, PI with feedforward", xlabel="Interval between two samples in s")
     for ax in (axes[0], axes[1], axes[2]):
-        ax.set_ylim(bottom=0)
+        ax.set_ylim(0, ax.get_ylim()[1] * 1.08)
     save(fig, "noise_and_sampling", "Simulation, median of 10 runs per point")
 
 
