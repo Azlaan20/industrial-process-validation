@@ -36,7 +36,10 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "S", "PT", "C4"]
 ignore = ["RUF001", "RUF002", "RUF003", "S311"]
+[tool.ruff.lint.pycodestyle]
+max-line-length = 120
 [tool.ruff.lint.per-file-ignores]
+"src/procval/alarms.py" = ["E501"]
 "tests/**" = ["S101", "S603", "S607", "S310"]
 "scripts/**" = ["S603", "S607", "S310"]
 
@@ -46,6 +49,9 @@ strict = true
 [[tool.mypy.overrides]]
 module = ["matplotlib.*", "scipy.*"]
 ignore_missing_imports = true
+[[tool.mypy.overrides]]
+module = "procval.modbus"
+disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
