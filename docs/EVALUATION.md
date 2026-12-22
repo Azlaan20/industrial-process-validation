@@ -2,7 +2,34 @@
 
 All numbers: [RESULTS.md](RESULTS.md). Rules and limits: [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md). Everything here is simulation unless a section says otherwise.
 
-**14 of 15 limits were met.** One held-out scenario of 16 failed. The result stays as it was scored, and nothing was changed afterwards.
+**There are two evaluations.** Version 1 met 14 of 15 limits: one held-out scenario of 16 failed. That result stays as it was scored. Version 2 changed the control, the detector and the baseline, got a new frozen protocol with nine more limits, and was scored once on new random runs: **24 of 24 limits met.**
+
+## Second evaluation: what changed
+
+| Problem of version 1 | Change | Version 1 | Version 2 |
+|---|---|---|---|
+| Fouled valve that becomes free (H11) | the controller measures the remaining valve capacity from flow and opening | 31.3 mm, limit 30 | **9.2 mm** |
+| 40 random cases of the same kind, 95 % | the same | 49.6 mm | 14.0 mm |
+| Baseline with false alarms at the start | the check waits until the valve has moved | 328 | 0 |
+| Slow valve, missed | test of the first opening, and of every large movement | 9 of 24 | 0 of 24 |
+| Pressure transmitter with a scale error, missed | second, tighter limit after commissioning | 13 of 24 | 2 of 24 |
+| Wrong cause for FT101, FT102 | comparison of all three flow meters | 8 and 9 of 24 | 2 of 24 each |
+| Tank 2 with a dead level switch | second channel from the transmitter, one of two trips | 0 of 20 tripped | 17 of 20, as with a healthy switch |
+
+**The comparison with the baseline is fair now.** Fixed limits also have a precision of 100 % and no false alarm. What remains is the recall: 44.9 % against 99.7 %.
+
+**What got worse:** a worn pump is always found, but in 11 of 24 cases it is now named as another fault. In version 1 this happened in 1 of 24. No limit covered this, so "24 of 24" does not show it.
+
+**What is still weak**
+
+- The cause is named in 97.8 % of the found faults, but it is the *only* named cause in just 54 %.
+- With two faults at once, at least one is reported in 119 of 120 runs. The named cause is right in 77 %, and wrong with certainty in 8 %.
+- With other plant equations recall falls to 96.4 % (other pipes), with 0.36 false alarms per hour.
+- If the switch is dead **and** the transmitter reads 30 % too low, nothing trips (0 of 20). Two channels do not cover two failures.
+- In the switch test water enters from outside. The controller closes its valve, but the tank overflows in 13 of 20 runs in every version. A trip cannot stop water that it does not control.
+- The held-out scenarios were known from version 1, H11 included. New are the random runs, the plants with other equations, the fault pairs and the switch failures. The fault *types* were known.
+
+The sections below describe version 1, unless they say otherwise.
 
 ## The scenario that failed
 
@@ -13,7 +40,7 @@ H11: the transfer valve loses 40 % of its area at 260 s and becomes free again a
 | while the valve is fouled | 27 mm |
 | after it suddenly becomes free | 31.3 mm, above 30 mm for 11 s |
 
-The integral has learned to open the valve further. When the restriction disappears, too much water flows until the integral has moved back. The limit of 30 mm was an estimate made before the freeze, without a run. The detector would allow a remedy, for example slower integration while a fouled valve is reported. That is not built.
+The integral has learned to open the valve further. When the restriction disappears, too much water flows until the integral has moved back. The limit of 30 mm was an estimate made before the freeze, without a run. The detector would allow a remedy, for example slower integration while a fouled valve is reported. Version 2 solves it in another way, see above.
 
 ## Control
 
@@ -87,11 +114,11 @@ These numbers are not comparable with the published SKAB ranking, because the sp
 
 | Statement | Support |
 |---|---|
-| The software follows its specification | tests, 47 scenarios, 1,144 random runs without a forbidden output |
+| The software follows its specification | tests, 59 scenarios, 1,144 and 1,440 random runs without a forbidden output |
 | The result can be repeated | every run is recalculated in CI on Linux and compared with the stored result from Windows |
 | Residuals find faults that limits miss in this simulation | held-out runs, with known fault types |
 | The method works on a real plant | **not shown**, the only measured test gives no advantage |
-| The interlocks are safe | **not shown**, the switches are ideal and nothing was assessed against a standard |
+| The interlocks are safe | **not shown**. Single switch failures were simulated in version 2, nothing was assessed against a standard |
 
 ## References
 

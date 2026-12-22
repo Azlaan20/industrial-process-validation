@@ -22,7 +22,7 @@ uv run procval performance                   # timing on your computer
 uv run python scripts/figures.py             # all figures
 ```
 
-`reproduce` runs all 1,630 simulations and compares every stored value: counts, flags and texts must be equal, numbers within 0.1 %. CI does this on Linux in four parts on every change. The stored result comes from Windows.
+`reproduce` runs all simulations of a protocol (1,630 in the first, 1,928 in the second) and compares every stored value: counts, flags and texts must be equal, numbers within 0.1 %. CI does this on Linux in four parts on every change. The stored result comes from Windows.
 
 `reproduce` takes several minutes. `--part 0 --parts 20` checks every twentieth run.
 
