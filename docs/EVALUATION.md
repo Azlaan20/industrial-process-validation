@@ -135,6 +135,23 @@ The tank model has no measured counterpart. The detection **method** was tested 
 
 **The residual method is not better than simple limits here**, and both raise far too many alarms. An alarm that is always on would already reach 0.695. The good simulation result does not carry over. In the simulation the detector knows the correct structure of the plant. Here it only has a linear fit of a short, healthy piece, and the rig drifts afterwards.
 
+### Which detector to use on measured data
+
+All 34 files, 5 folds, settings always chosen on the other folds. Every file had been scored before, so this is an analysis and **no fresh test**.
+
+| Method | F1 per row | Difference to the first row, 95 % interval | False alarm rate | Files with an early alarm |
+|---|---|---|---|---|
+| **Limits on averaged rows** | 0.800 | | 31.6 % | 11 |
+| Limits, alarm must last several rows | 0.770 | -0.058 to -0.003 | 46.1 % | 22 |
+| Residuals on averaged rows | 0.798 | -0.043 to +0.035 | 25.0 % | 8 |
+| Residuals, relation may bend with the load | 0.791 | -0.031 to +0.009 | 29.7 % | 12 |
+| Limits or residual | 0.813 | -0.005 to +0.037 | 30.1 % | 10 |
+| Limits and residual | 0.813 | -0.005 to +0.037 | 29.9 % | 10 |
+
+**Recommendation: limits on averaged signals.** No residual or combination is better by more than chance. The residuals need a fitted relation and gain nothing for it here. Earlier variants with another scale or with the squared residual of all signals did not help either ([results](RESULTS.md)). More tuning on these 34 files would only fit the files.
+
+The residuals stay in the simulated plant, where the model structure is known and they find faults that limits miss. Even the best method alarms in a quarter to a third of the healthy rows, too often for a real plant.
+
 These numbers are not comparable with the published SKAB ranking, because the split and the training differ.
 
 ## What this shows and what it does not

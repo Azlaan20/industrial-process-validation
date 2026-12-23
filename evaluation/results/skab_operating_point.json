@@ -1,0 +1,79 @@
+{
+ "files": 34,
+ "folds": 5,
+ "source": "https://github.com/waico/SKAB, commit b2c0d46c2971dcbfe71e26087b6d231998bb91c2",
+ "methods": {
+  "limits, mean of n rows": {
+   "f1": 0.8001,
+   "precision": 0.7567,
+   "recall": 0.8488,
+   "false_alarm_rate": 0.316,
+   "anomalies_found": 32,
+   "files_with_alarm_before_anomaly": 11,
+   "f1_minus_averaged_limits_interval95": [
+    0.0,
+    0.0
+   ]
+  },
+  "limits, on for n rows": {
+   "f1": 0.7699,
+   "precision": 0.6872,
+   "recall": 0.8753,
+   "false_alarm_rate": 0.4614,
+   "anomalies_found": 33,
+   "files_with_alarm_before_anomaly": 22,
+   "f1_minus_averaged_limits_interval95": [
+    -0.0578,
+    -0.0028
+   ]
+  },
+  "residual, mean of n rows": {
+   "f1": 0.7984,
+   "precision": 0.7892,
+   "recall": 0.8078,
+   "false_alarm_rate": 0.2498,
+   "anomalies_found": 32,
+   "files_with_alarm_before_anomaly": 8,
+   "f1_minus_averaged_limits_interval95": [
+    -0.0432,
+    0.0353
+   ]
+  },
+  "residual with bent relation, mean of n rows": {
+   "f1": 0.7908,
+   "precision": 0.762,
+   "recall": 0.8218,
+   "false_alarm_rate": 0.2972,
+   "anomalies_found": 32,
+   "files_with_alarm_before_anomaly": 12,
+   "f1_minus_averaged_limits_interval95": [
+    -0.031,
+    0.0086
+   ]
+  },
+  "limits or residual, mean of 15 rows": {
+   "f1": 0.8125,
+   "precision": 0.7682,
+   "recall": 0.8623,
+   "false_alarm_rate": 0.3012,
+   "anomalies_found": 32,
+   "files_with_alarm_before_anomaly": 10,
+   "f1_minus_averaged_limits_interval95": [
+    -0.0051,
+    0.0369
+   ]
+  },
+  "limits and residual, mean of 15 rows": {
+   "f1": 0.8129,
+   "precision": 0.7693,
+   "recall": 0.8618,
+   "false_alarm_rate": 0.2992,
+   "anomalies_found": 32,
+   "files_with_alarm_before_anomaly": 10,
+   "f1_minus_averaged_limits_interval95": [
+    -0.0047,
+    0.0371
+   ]
+  }
+ }
+}

@@ -43,6 +43,7 @@ The SKAB recordings [1] are not in this repository, because they have their own 
 
 ```
 uv run python -I scripts/skab_benchmark.py skab.tar.gz develop
+uv run python -I scripts/skab_operating_point.py skab.tar.gz
 ```
 
 The script checks the SHA-256 of the archive and reads it without unpacking. GitHub creates such archives on demand, so their hash can change one day although the content is the same.
