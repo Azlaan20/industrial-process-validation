@@ -57,6 +57,10 @@ The price: a wrong FT102, ZT101 or level now also acts through the capacity. Int
 
 A PI controller on an integrator overshoots after a setpoint step even with real poles, because of its zero. The proportional part therefore sees only 60 % of a setpoint change at once and the rest through a filter with $T_i$. The first version did not do this and overshot by 14 %. Setpoints also move at most 2 cm/s.
 
+## Restart after a pause
+
+Every entry into RUNNING clears the integrals and starts the setpoints at the measured levels. After a pause of 30 s tank 2 had lost 155 mm. The levels came back with at most 3.2 mm (tank 1) and 1.0 mm (tank 2) above the setpoint (`test_restart_after_a_pause_has_no_bump`).
+
 ## Anti-windup
 
 While an actuator is at its limit, the integral is corrected by $(u_{lim}-u)/T_i$ (back-calculation [2]). Without it the integral grows during a long step.

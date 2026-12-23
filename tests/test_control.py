@@ -8,10 +8,11 @@ import pytest
 from procval.acquisition import Image
 from procval.control import CONTROLLERS, PI, LevelController, Tuning
 from procval.control_study import run_control, run_windup
-from procval.engine import RunConfig, Simulation
+from procval.engine import START_UP, RunConfig, Simulation, TimedCommand
 from procval.faults import Fault
 from procval.metrics import recovery_time, step_response, wilson
 from procval.signals import Quality
+from procval.supervisor import Command
 
 
 @pytest.fixture(scope="module")
@@ -48,6 +49,17 @@ def fouled(design):
     fault = Fault("valve_fouling", 220, 380, 0.6)
     tr = Simulation(RunConfig(duration=450, seed=1, faults=(fault,), design=design)).run()
     return float(np.abs(tr["true_h2"] - tr["target2"])[tr["t"] >= 380].max()), tr
+
+
+def test_restart_after_a_pause_has_no_bump():
+    pause = (TimedCommand(300, Command.HOLD), TimedCommand(330, Command.START))
+    d = Simulation(RunConfig(duration=600, commands=(*START_UP, *pause))).run().data
+    t, after = d["t"], d["t"] >= 330
+    assert d["out_pump"][(t > 310) & (t < 330)].max() == 0
+    assert d["true_h2"][after][0] < d["target2"][after][0] - 0.1  # tank 2 has drained during the pause
+    for level, target in (("true_h1", "target1"), ("true_h2", "target2")):
+        assert (d[level] - d[target])[after].max() < 0.01  # nothing wound up: at most 10 mm too high
+        assert abs(d[level] - d[target])[t > 400].max() < 0.005
 
 
 def test_measured_valve_capacity_leaves_nothing_in_the_integral():
