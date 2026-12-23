@@ -125,7 +125,7 @@ def main() -> int:
             train = [n for n in names if fold[n] != k]
             best = max(options, key=lambda s: f1(np.sum([options[s][n] for n in train], 0)))
             used.append(best)
-            found |= {n: np.array(settings[best][n]) for n in names if fold[n] == k}
+            found |= {n: np.array(options[best][n]) for n in names if fold[n] == k}
         c = np.sum(list(found.values()), 0)
         chosen[m] = found
         result["methods"][m] = {
