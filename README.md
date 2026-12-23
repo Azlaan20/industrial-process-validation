@@ -10,6 +10,16 @@ A simulated two-tank pumping process with everything around it that a real one w
 
 > A simulation for engineering education. It was never connected to real equipment, it is not a safety system, and no independent person has reviewed it.
 
+## At a glance
+
+| | |
+|---|---|
+| **Goal** | Control a simulated two-tank plant like a real one, and let it detect its own faults |
+| **My role** | Solo project, developed with AI-assisted programming tools |
+| **Result** | Latest test: 28 of 28 limits met in simulation, 99.6 % of 672 injected faults found. On recordings of a real water rig there was no advantage over simple limits |
+| **What I learned** | Structured Text and Modbus TCP, after ladder logic in earlier PLC training |
+| **Technology stack** | Python, Structured Text (IEC 61131-3), Modbus TCP, FastAPI, Docker |
+
 ## What it shows
 
 | Area | Content |
