@@ -62,7 +62,7 @@ class Scenario(Strict):
     expect: tuple[dict[str, Any], ...]
     critical: bool = False  # contains an interlock condition that must act
 
-    def config(self, design: int = 2) -> RunConfig:
+    def config(self, design: int = 3) -> RunConfig:
         own = tuple(TimedCommand(c.t, Command[c.do], c.value, Role(c.role)) for c in self.commands)
         faults = tuple(
             Fault(
@@ -262,7 +262,7 @@ def standing_checks(sim: Simulation, tr: Trace) -> list[Check]:
     ]
 
 
-def evaluate(sc: Scenario, design: int = 2) -> tuple[Simulation, Trace, list[Check]]:
+def evaluate(sc: Scenario, design: int = 3) -> tuple[Simulation, Trace, list[Check]]:
     sim = Simulation(sc.config(design))
     tr = sim.run()
     checks = standing_checks(sim, tr)
@@ -274,7 +274,7 @@ def evaluate(sc: Scenario, design: int = 2) -> tuple[Simulation, Trace, list[Che
     return sim, tr, checks
 
 
-def run_scenario(sc: Scenario, design: int = 2) -> dict[str, Any]:
+def run_scenario(sc: Scenario, design: int = 3) -> dict[str, Any]:
     _, _, checks = evaluate(sc, design)
     return {
         "id": sc.id,

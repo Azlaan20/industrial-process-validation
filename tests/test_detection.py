@@ -29,7 +29,7 @@ from procval.supervisor import Command
         ({"R6s"}, Status.NOT_IDENTIFIABLE, "valve_slow"),
         ({"R4-"}, Status.SUSPECTED, "valve_fouling"),
         ({"R5+"}, Status.ISOLATED, "bias:PT101"),
-        ({"F5-"}, Status.ISOLATED, "scale:PT101"),
+        ({"F5+"}, Status.ISOLATED, "scale:PT101"),
         ({"F5-", "R3-"}, Status.NOT_IDENTIFIABLE, "bias:FT101"),
     ],
 )
@@ -153,3 +153,27 @@ def test_study_plan():
 def test_fault_definitions_are_checked(bad):
     with pytest.raises(ValueError):  # noqa: PT011
         Fault(*bad)
+
+
+@pytest.mark.parametrize(
+    ("fault", "cause"),
+    [
+        (Fault("pump_degradation", 220, 380, 0.88), "pump_degradation"),
+        (Fault("scale", 220, 380, 0.82, "PT101"), "scale:PT101"),
+    ],
+)
+def test_worn_pump_and_wrong_pressure_are_told_apart(fault, cause):
+    (event,) = [e for e in events("combined", design=3, faults=(fault,), duration=380) if e.start > 220]
+    status, causes = event.diagnosis()
+    assert status is Status.ISOLATED
+    assert cause in causes
+    early = event.diagnosis(until=event.start + 1)
+    assert early[0] is Status.NOT_IDENTIFIABLE  # both are named until the flow has decided
+    assert {"pump_degradation", "scale:PT101"} <= set(early[1])
+
+
+def test_low_pressure_alone_names_both_causes():
+    status, causes = isolate({"F5-"})
+    assert status is Status.NOT_IDENTIFIABLE
+    assert "pump_degradation" in causes
+    assert isolate({"F5+"})[1] == isolate({"F5-"}, design=2)[1]  # a worn pump never raises the pressure

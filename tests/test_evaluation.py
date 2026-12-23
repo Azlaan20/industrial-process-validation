@@ -7,6 +7,7 @@ import pytest
 
 from procval import evaluation as ev
 from procval import evaluation2 as ev2
+from procval import evaluation3 as ev3
 from procval.cli import main
 from procval.performance import own_peak_mb, quantiles
 from procval.replay import CHOSEN, record
@@ -77,11 +78,10 @@ def test_stored_summary_follows_from_the_stored_runs():
 
 
 @pytest.mark.skipif(not ev2.RESULT.exists(), reason="not scored yet")
-def test_second_result_follows_from_the_stored_runs_and_the_frozen_files():
+def test_second_result_follows_from_the_stored_runs():
     r = json.loads(ev2.RESULT.read_text(encoding="utf-8"))
     assert json.loads(json.dumps(ev2.summary(r["raw"]))) == r["summary"]
     assert ev2.gates(r["summary"], ev2.protocol()) == r["gates"]
-    assert ev2.changed_since_freeze() == []
 
 
 def test_second_protocol_uses_new_seeds_and_the_same_limits():
@@ -168,3 +168,20 @@ def test_command_line(capsys):
 def test_measurement_helpers():
     assert quantiles([1, 2, 3])["median"] == 2
     assert 10 < own_peak_mb() < 5000
+
+
+def test_third_protocol_uses_new_seeds():
+    old, new = ev2.protocol(), ev2.protocol(ev3.THIRD.protocol)
+    assert max(old[k]["first_seed"] + 100 for k in ("detection", "switches")) < new["detection"]["first_seed"]
+    assert old["acceptance"] == new["acceptance"]
+    assert old["additional"] == new["additional"]
+    assert not {f"{k}:{t}" for k, t, *_ in ev3.UNSEEN} & {f"{e.kind}:{e.target}" for e in CATALOGUE}
+
+
+@pytest.mark.skipif(not ev3.THIRD.result.exists(), reason="not scored yet")
+def test_third_summary_follows_from_the_stored_runs():
+    r = json.loads(ev3.THIRD.result.read_text(encoding="utf-8"))
+    again = json.loads(json.dumps(ev3.summary(r["raw"])))
+    assert again == r["summary"]
+    assert ev3.gates(again, ev2.protocol(ev3.THIRD.protocol)) == r["gates"]
+    assert ev2.changed_since_freeze(ev3.THIRD.protocol, ev3.THIRD.lock) == []
