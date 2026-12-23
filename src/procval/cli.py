@@ -53,20 +53,26 @@ def scenarios(a: argparse.Namespace) -> int:
 
 
 def evaluate(a: argparse.Namespace) -> int:
-    from . import evaluation, evaluation2
+    from . import evaluation, evaluation2, evaluation3
 
-    ev = evaluation if a.protocol == 1 else evaluation2
+    study = evaluation2.SECOND if a.protocol == 2 else evaluation3.THIRD
     if a.action == "freeze":
-        ev.freeze()
+        if a.protocol == 1:
+            evaluation.freeze()
+        else:
+            evaluation2.freeze(study.protocol, study.lock)
         return 0
     if a.action == "run":
-        result = ev.run(a.workers)
+        result = evaluation.run(a.workers) if a.protocol == 1 else evaluation2.run(a.workers, study)
         for g in result["gates"]:
             print(
                 f"{'met   ' if g['met'] else 'MISSED'} {g['gate']}: {g['value']} ({g['relation']} {g['limit']})"
             )
         return 0
-    problems = ev.reproduce(a.workers, a.part, a.parts)
+    if a.protocol == 1:
+        problems = evaluation.reproduce(a.workers, a.part, a.parts)
+    else:
+        problems = evaluation2.reproduce(a.workers, a.part, a.parts, study=study)
     print(f"{len(problems)} differences from the stored result")
     for p in problems[:40]:
         print(" ", p)
@@ -123,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("action", choices=["freeze", "run", "reproduce"])
     s.add_argument("--workers", type=int, default=workers)
     s.add_argument(
-        "--protocol", type=int, choices=[1, 2], default=2, help="1: first evaluation, 14 of 15 met"
+        "--protocol", type=int, choices=[1, 2, 3], default=3, help="1: first evaluation, 14 of 15 met"
     )
     s.add_argument("--part", type=int, default=0)
     s.add_argument("--parts", type=int, default=1)

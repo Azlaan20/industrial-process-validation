@@ -56,7 +56,7 @@ class RunConfig:
     historian: bool = False
     poll_every: int = 1  # scans between two polls of the field device
     variant: str = "standard"  # structure of the simulated plant, see physics.VARIANTS
-    design: int = 2  # 1: controller, detector and interlocks as in the first scored evaluation
+    design: int = 3  # 1: as in the first scored evaluation, 2: as in the second. 3 changes the detector only
 
 
 TRUTH = ("h1", "h2", "q_in", "q12", "q_out", "pressure", "speed", "valve", "reservoir")

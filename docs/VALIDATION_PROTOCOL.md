@@ -88,3 +88,9 @@ They are listed with the results in [RESULTS.md](RESULTS.md#limits-set-before-th
 ## References
 
 1. E. B. Wilson, "Probable inference, the law of succession, and statistical inference", Journal of the American Statistical Association 22 (1927), 209–212.
+
+## Third protocol
+
+A worn pump was named as another fault in 11 of 24 runs of the second protocol. The detector was changed on development seeds and tested on new ones with [`protocol_v3.yaml`](../evaluation/protocol_v3.yaml): `freeze_v3.json`, `held_out_v3.json`, seeds from 7000. The version before runs on the same seeds.
+
+New are limits for naming the worn pump and the pressure transmitter, for wrong causes over all faults, and for trips that were needed but did not come. Ten fault types without a limit show what happens with faults the detector was not made for.

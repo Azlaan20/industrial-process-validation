@@ -51,7 +51,9 @@ class DetectorTuning:
     settle: float = 120.0  # s after entry to RUNNING before the level limits count
     deviation: float = 0.05  # m
     deviation_delay: float = 30.0  # s
-    design: int = 2  # 1: rules of the first scored evaluation. Everything below belongs to design 2.
+    design: int = (
+        3  # 1: rules of the first scored evaluation. Everything below belongs to design 2 and later.
+    )
     slow_speed: float = 0.15  # relative speed of the slow valve that is compared with the healthy one
     slow_noise: float = 0.006  # allowance for a healthy valve that differs from the design model
     slow_h: float = 40.0
@@ -62,6 +64,9 @@ class DetectorTuning:
     # The design model is trusted less when the plant moves away from the point where it was commissioned.
     area_error: float = 0.12  # share of the level change that a wrong tank area may explain
     curve_error: tuple[float, float, float] = (0.12, 0.35, 0.2)  # share of the change since commissioning
+    # Design 3: a low pump pressure is a worn pump or a wrong transmitter. Only wear also costs flow.
+    wear_scale: float = 1.0e-5  # m^3/s, spread of the filtered flow residual
+    wear_h: float = 20.0  # log likelihood ratio that decides
 
 
 @dataclass
@@ -70,7 +75,7 @@ class Event:
     start: float
     end: float | None = None
     evidence: list[tuple[float, str]] = field(default_factory=list)
-    design: int = 2
+    design: int = 3
 
     def diagnosis(self, until: float = math.inf) -> tuple[Status, tuple[str, ...]]:
         return isolate({e for t, e in self.evidence if t <= until}, self.design)
@@ -80,7 +85,7 @@ def _sensor(tag: str) -> tuple[str, ...]:
     return tuple(f"{k}:{tag}" for k in ("bias", "drift", "scale"))
 
 
-def isolate(evidence: set[str], design: int = 2) -> tuple[Status, tuple[str, ...]]:
+def isolate(evidence: set[str], design: int = 3) -> tuple[Status, tuple[str, ...]]:
     """Map evidence to causes. Several causes with the same signature are all returned."""
     for prefix, kinds, status in (
         ("LOST", ("loss", "dropout", "invalid"), Status.UNAVAILABLE),
@@ -123,6 +128,11 @@ def isolate(evidence: set[str], design: int = 2) -> tuple[Status, tuple[str, ...
         return Status.NOT_IDENTIFIABLE, ("leak2", "inflow2", *_sensor("FT103"), *_sensor("LT102"))
     if r == {"R4"}:
         return Status.SUSPECTED, ("valve_fouling",)
+    if design >= 3 and r <= {"R5"} and evidence & {"R5-", "F5-"}:  # low pressure and no other clear sign
+        if "WEAR" in evidence:
+            return Status.ISOLATED, ("pump_degradation",)
+        if "NO_WEAR" not in evidence:
+            return Status.NOT_IDENTIFIABLE, ("pump_degradation", *_sensor("PT101"))
     if r == {"R5"} or (not r and any(e.startswith("F5") for e in evidence)):
         return Status.ISOLATED, _sensor("PT101")
     return Status.DETECTED, ()
@@ -158,6 +168,7 @@ class Analytics:
         self._pump_lag = self._valve_lag = self._slow_lag = 0.0
         self._slow_sum = 0.0
         self._fine = Cusum()
+        self._wear = 0.0
         self.gain = [1.0, 1.0, 1.0]  # learned correction of pump curve, valve law and pump head
         self.learned = False
         self._sums = [[0.0, 0.0] for _ in range(3)]
@@ -224,7 +235,7 @@ class Analytics:
             c.reset()
         self._same = dict.fromkeys(TAGS, 0)
         self._fine.reset()
-        self._slow_sum = 0.0
+        self._slow_sum = self._wear = 0.0
         self._band = [0.0, 0.0]
 
     def _lost_signals(self, img: Image) -> set[str]:
@@ -331,7 +342,27 @@ class Analytics:
             out |= self._long_term(
                 r, img, valve, t.fine_scale + t.fine_error * abs(self.gain[2] * now[2] - self._point[2])
             )
+        if t.design >= 3 and out & {"R5-", "F5-"}:
+            out |= self._wear_or_transmitter(r[2], v["PT101"], v["ST101"], flow, self._doubt(2, now))
+        else:
+            self._wear = 0.0
         return out
+
+    def _wear_or_transmitter(
+        self, residual: float | None, p: float, speed: float, q: float, doubt: float
+    ) -> set[str]:
+        """Compare two explanations of a low pump pressure by the flow: a worn pump gives the flow that belongs to the
+        measured head, a wrong transmitter gives the full flow. Used to name the cause, never to raise an alarm."""
+        m, t = self.m, self.t
+        if residual is None or speed < 0.4:
+            return set()
+        head = (p / (self.gain[2] * m.density * G) + m.pump_k * q * q) / (m.pump_head * speed * speed)
+        worn = m.pump_flow(speed * math.sqrt(min(max(head, 0.0), 1.0)))  # the static head stays as it is
+        lost = self.gain[0] * (worn - m.pump_flow(speed))
+        sigma = t.wear_scale + doubt
+        ratio = (residual * residual - (residual - lost) ** 2) / (2 * sigma * sigma)
+        self._wear = min(max(self._wear + SCAN_S * min(max(ratio, -5.0), 5.0), -2 * t.wear_h), 2 * t.wear_h)
+        return {"WEAR"} if self._wear > t.wear_h else {"NO_WEAR"} if self._wear < -t.wear_h else set()
 
     def _widen(self, i: int, rate: float) -> None:
         """The observer error that a wrong tank area causes follows the same dynamics as the observer itself."""

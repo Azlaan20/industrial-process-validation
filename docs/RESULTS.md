@@ -2,6 +2,96 @@
 
 Generated from `evaluation/results/` by `procval report`. Interpretation: [EVALUATION.md](EVALUATION.md).
 
+## Third evaluation: limits
+
+New seeds, scored once with commit e6019e7: 28 of 28 limits met. The first 24 are those of the second evaluation. Simulation.
+
+| Limit | Result | Required |  |
+|---|---|---|---|
+| Held-out scenarios passed | 28 | at least 28 | met |
+| Critical held-out scenarios passed | 11 | at least 11 | met |
+| Invalid state transitions | 0 | at most 0 | met |
+| Interlock violations | 0 | at most 0 | met |
+| Scans with an output outside RUNNING | 0 | at most 0 | met |
+| Detection recall, combined | 0.99554 | at least 0.9 | met |
+| Detection precision, combined | 1 | at least 0.8 | met |
+| Recall gain over the threshold baseline | 0.53423 | at least 0.1 | met |
+| False alarms per hour, combined | 0 | at most 0.5 | met |
+| Settling time tank 1, 95 %, s | 68.54 | at most 90 | met |
+| Settling time tank 2, 95 %, s | 42.705 | at most 60 | met |
+| Overshoot, 95 %, % of the step | 0.46274 | at most 3 | met |
+| Steady error, 95 %, m | 0.00047 | at most 0.002 | met |
+| Deviation after the demand step, 95 %, m | 0.00413 | at most 0.008 | met |
+| Share of runs with less IAE than PI | 1 | at least 0.9 | met |
+| Fouled valve that becomes free: deviation, 95 %, m | 0.01351 | at most 0.03 | met |
+| False alarms per hour, baseline | 0 | at most 0.5 | met |
+| Detection precision, baseline | 1 | at least 0.8 | met |
+| Mismatch of 10 to 15 %: recall | 1 | at least 0.85 | met |
+| Mismatch of 10 to 15 %: false alarms per hour | 0.09009 | at most 1 | met |
+| Other plant equations: lowest recall | 1 | at least 0.8 | met |
+| Other plant equations: most false alarms per hour | 0.04505 | at most 1 | met |
+| Two faults at once: one is reported | 0.99167 | at least 0.95 | met |
+| One failed level switch: valve not closed at the limit | 0 | at most 0 | met |
+| Worn pump: true cause named | 1 | at least 0.8 | met |
+| Pressure transmitter: true cause named | 1 | at least 0.9 | met |
+| All faults: wrong cause named | 0.00897 | at most 0.1 | met |
+| One failed level channel: needed trips that did not come | 0 | at most 0 | met |
+
+## Third evaluation: is the cause named correctly?
+
+The same 672 faults for both versions of the detector. *Right:* the true cause is among the named ones. Listed are the fault types with a wrong cause, and all together.
+
+| Fault | Found | Right, before | Right, now | Wrong, before | Wrong, now |
+|---|---|---|---|---|---|
+| bias, FT101 | 24 | 20 | 20 | 4 | 4 |
+| drift, LT101 | 24 | 23 | 23 | 1 | 1 |
+| scale, FT102 | 24 | 23 | 23 | 1 | 1 |
+| pump degradation | 24 | 16 | 24 | 8 | 0 |
+| **all 28 types** | 669 | 655 | 663 | 14 | 6 |
+| only the true cause named | 669 | 359 | 348 |  |  |
+
+## Third evaluation: fault types that were never used before
+
+Ten types, 8 runs each, no limit. The detector was not changed for them.
+
+| Fault | Found | Cause among the named ones | Wrong cause |
+|---|---|---|---|
+| bias, PT101 | 8 of 8 | 8 | 0 |
+| bias, ST101 | 8 of 8 | 7 | 1 |
+| bias, ZT101 | 8 of 8 | 1 | 7 |
+| scale, FT101 | 8 of 8 | 7 | 1 |
+| scale, FT103 | 8 of 8 | 8 | 0 |
+| scale, LT102 | 8 of 8 | 8 | 0 |
+| drift, FT102 | 8 of 8 | 8 | 0 |
+| stuck, PT101 | 8 of 8 | 8 | 0 |
+| noise, ZT101 | 8 of 8 | 8 | 0 |
+| saturation, LT101 | 8 of 8 | 8 | 0 |
+
+## Third evaluation: was a trip needed, and did it come?
+
+Tank 2 fills from outside, 20 runs per row. A trip is needed when the level passes the limit of 0.90 m.
+
+| Level switch and transmitter | Needed | Missed | Without need | Highest level without a trip, m |
+|---|---|---|---|---|
+| healthy | 16 | 0 | 0 | 0.826 |
+| dead | 16 | 0 | 0 | 0.826 |
+| stuck on | 16 | 0 | 4 | none |
+| transmitter low | 16 | 0 | 0 | 0.851 |
+| transmitter stuck | 12 | 0 | 0 | 0.897 |
+| dead, and transmitter 30 % too low | 16 | 16 | 0 | 1.004 |
+
+## Measured data, second look
+
+All 34 files of SKAB, 5 folds, settings always chosen on the other folds. **All files had been scored before, so this is an analysis and no fresh test.**
+
+| Method | F1 | Better than limits by, 95 % interval | False alarm rate | Files with an early alarm |
+|---|---|---|---|---|
+| Limits on every row, as scored | 0.752 |  | 47.5 % | 30 |
+| **Limits on averaged rows** | 0.800 | +0.018 to +0.082 | 31.6 % | 11 |
+| Residuals, as scored | 0.749 | -0.020 to +0.014 | 53.6 % | 18 |
+| Residuals, scale from rows the fit has not seen | 0.761 | -0.010 to +0.032 | 56.6 % | 17 |
+| Squared residual of all signals | 0.756 | -0.014 to +0.025 | 57.2 % | 21 |
+
 ## Second evaluation: limits
 
 New seeds, scored once with commit 18d1521: 24 of 24 limits met. The first 15 are those of the first evaluation. Simulation.

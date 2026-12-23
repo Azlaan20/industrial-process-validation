@@ -62,6 +62,91 @@ def _gate_rows(gates: list[dict[str, Any]]) -> list[list[str]]:
     ]
 
 
+def _skab_section(r: dict[str, Any]) -> dict[str, Any]:
+    names = {
+        "limits": "Limits on every row, as scored",
+        "limits, mean of n rows": "**Limits on averaged rows**",
+        "residual as scored": "Residuals, as scored",
+        "residual, spread from unseen rows": "Residuals, scale from rows the fit has not seen",
+        "squared residual of all signals, mean of n rows": "Squared residual of all signals",
+    }
+    return _section(
+        "Measured data, second look",
+        f"All {r['files']} files of SKAB, {r['folds']} folds, settings always chosen on the other folds. **All files had "
+        "been scored before, so this is an analysis and no fresh test.**",
+        ["Method", "F1", "Better than limits by, 95 % interval", "False alarm rate", "Files with an early alarm"],
+        [
+            [names[k], f"{v['f1']:.3f}",
+             "" if k == "limits" else "{:+.3f} to {:+.3f}".format(*v["f1_minus_limits_interval95"]),
+             pct(v["false_alarm_rate"]), str(v["files_with_alarm_before_anomaly"])]
+            for k, v in r["methods"].items()
+        ],
+    )  # fmt: skip
+
+
+def third_sections() -> list[dict[str, Any]]:
+    """Result of the third protocol: naming the cause, and fault types that were never used before."""
+    r, skab = _read("held_out_v3.json"), _read("skab_investigation.json")
+    if r is None:
+        return []
+    s, met = r["summary"], sum(g["met"] for g in r["gates"])
+    limits, both = _gate_rows(r["gates"]), ("isolation_before", "isolation")
+
+    def total(k: str, x: str) -> str:
+        return str(sum(v[x] for v in s[k].values()))
+
+    def label(k: str) -> str:
+        return k.replace("_", " ").replace(":", ", ")
+
+    parts = [
+        _section(
+            "Third evaluation: limits",
+            f"New seeds, scored once with commit {r['commit'][:7]}: {met} of {len(limits)} limits met. The first 24 are "
+            "those of the second evaluation. Simulation.",
+            ["Limit", "Result", "Required", ""],
+            limits,
+        ),
+        _section(
+            "Third evaluation: is the cause named correctly?",
+            "The same 672 faults for both versions of the detector. *Right:* the true cause is among the named ones. "
+            "Listed are the fault types with a wrong cause, and all together.",
+            ["Fault", "Found", "Right, before", "Right, now", "Wrong, before", "Wrong, now"],
+            [
+                *(
+                    [label(k), str(v["found"]), *(str(s[b][k][x]) for x in ("cause_named", "wrong_cause") for b in both)]
+                    for k, v in s["isolation"].items()
+                    if any(s[b][k]["wrong_cause"] for b in both)
+                ),
+                ["**all 28 types**", total("isolation", "found"),
+                 *(total(b, x) for x in ("cause_named", "wrong_cause") for b in both)],
+                ["only the true cause named", total("isolation", "found"),
+                 *(total(b, "only_the_true_cause") for b in both), "", ""],
+            ],
+        ),
+        _section(
+            "Third evaluation: fault types that were never used before",
+            "Ten types, 8 runs each, no limit. The detector was not changed for them.",
+            ["Fault", "Found", "Cause among the named ones", "Wrong cause"],
+            [
+                [label(k), f"{v['found']} of {v['runs']}", str(v["cause_named"]), str(v["wrong_cause"])]
+                for k, v in s["unseen_isolation"].items()
+            ],
+        ),
+        _section(
+            "Third evaluation: was a trip needed, and did it come?",
+            "Tank 2 fills from outside, 20 runs per row. A trip is needed when the level passes the limit of 0.90 m.",
+            ["Level switch and transmitter", "Needed", "Missed", "Without need", "Highest level without a trip, m"],
+            [
+                [label(k).replace("double", "dead, and transmitter 30 % too low"),
+                 *(str(v[x]) for x in ("needed", "missed", "without_need")),
+                 num(v["highest_level_without_a_trip"], 3)]
+                for k, v in s["demand_for_a_trip"].items()
+            ],
+        ),
+    ]  # fmt: skip
+    return parts + ([_skab_section(skab)] if skab else [])
+
+
 def second_sections() -> list[dict[str, Any]]:
     """Result of the second protocol. The first result below stays as it was scored."""
     r = _read("held_out_v2.json")
@@ -158,6 +243,7 @@ def sections() -> list[dict[str, Any]]:
     r = json.loads(RESULT.read_text(encoding="utf-8"))
     s = r["summary"]
     out = [
+        *third_sections(),
         *second_sections(),
         _section(
             "Limits set before the held-out run",

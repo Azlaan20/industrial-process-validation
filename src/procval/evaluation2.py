@@ -10,7 +10,8 @@ import hashlib
 import json
 import math
 import sys
-from dataclasses import replace
+from collections.abc import Callable
+from dataclasses import dataclass, replace
 from functools import partial
 from importlib import resources
 from pathlib import Path
@@ -38,12 +39,12 @@ NOT_FROZEN = first.NOT_FROZEN - {"evaluation.py"}  # this time the scoring is fr
 STRATEGIES = ("threshold", "combined")
 
 
-def protocol() -> dict[str, Any]:
-    data: dict[str, Any] = yaml.safe_load(PROTOCOL.read_text(encoding="utf-8"))
+def protocol(path: Path = PROTOCOL) -> dict[str, Any]:
+    data: dict[str, Any] = yaml.safe_load(path.read_text(encoding="utf-8"))
     return data
 
 
-def frozen_files() -> dict[str, str]:
+def frozen_files(path: Path = PROTOCOL) -> dict[str, str]:
     files = [
         p
         for p in (ROOT / "src" / "procval").glob("*")
@@ -51,20 +52,20 @@ def frozen_files() -> dict[str, str]:
     ]
     return {
         p.relative_to(ROOT).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-        for p in sorted([*files, PROTOCOL, ROOT / "uv.lock"])
+        for p in sorted([*files, path, ROOT / "uv.lock"])
     }
 
 
-def freeze() -> None:
-    if LOCK.exists():
+def freeze(path: Path = PROTOCOL, lock: Path = LOCK) -> None:
+    if lock.exists():
         raise SystemExit("already frozen")
-    data = {"frozen_at": first._now(), "files": frozen_files()}
-    LOCK.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
+    data = {"frozen_at": first._now(), "files": frozen_files(path)}
+    lock.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8", newline="\n")
 
 
-def changed_since_freeze() -> list[str]:
-    old = json.loads(LOCK.read_text(encoding="utf-8"))["files"]
-    new = frozen_files()
+def changed_since_freeze(path: Path = PROTOCOL, lock: Path = LOCK) -> list[str]:
+    old = json.loads(lock.read_text(encoding="utf-8"))["files"]
+    new = frozen_files(path)
     return sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
 
 
@@ -99,10 +100,10 @@ def _outcome(sim: Simulation, config: RunConfig) -> dict[str, Any]:
     return out
 
 
-def run_extended(job: tuple[str, int, int, float]) -> dict[str, Any]:
+def run_extended(job: tuple[str, int, int, float], design: int = 2) -> dict[str, Any]:
     """``group`` is a variant of the plant, or ``far`` for a larger mismatch of the parameters."""
     group, seed, entry, spread = job
-    config = build(Case(seed, "medium", entry))
+    config = build(Case(seed, "medium", entry), design=design)
     if group == "far":
         rng = np.random.default_rng([seed, entry + 1, 15])
         # at the edge of the range, not somewhere in it
@@ -118,11 +119,11 @@ def run_extended(job: tuple[str, int, int, float]) -> dict[str, Any]:
     return {"group": group, "seed": seed, "fault": label, **_outcome(sim, config)}
 
 
-def run_pair(seed: int) -> dict[str, Any]:
+def run_pair(seed: int, design: int = 2) -> dict[str, Any]:
     """Two different faults. The second one starts up to 30 s after the first."""
     rng = np.random.default_rng([seed, 2])
     a, b = (int(i) for i in rng.choice(len(CATALOGUE), 2, replace=False))
-    config, other = build(Case(seed, "medium", a)), build(Case(seed + 10_000, "medium", b))
+    config, other = build(Case(seed, "medium", a), design=design), build(Case(seed + 10_000, "medium", b))
     one = next(f for f in config.faults if f.kind not in DISTURBANCE_KINDS)
     two = next(f for f in other.faults if f.kind not in DISTURBANCE_KINDS)
     start = one.start + float(rng.uniform(0, 30))
@@ -163,7 +164,8 @@ def run_restore(job: tuple[int, int]) -> dict[str, Any]:
 
 
 def run_switch(job: tuple[int, int, str]) -> dict[str, Any]:
-    """Tank 2 fills from outside. Its switch is healthy, dead or stuck on. The last group is a double failure."""
+    """Tank 2 fills from outside. Its switch is healthy, dead or stuck on. "double" is a double failure, and in the last
+    two modes only the transmitter is wrong."""
     seed, design, mode = job
     rng = np.random.default_rng([seed, 13])
     start = float(rng.uniform(180, 240))
@@ -174,6 +176,10 @@ def run_switch(job: tuple[int, int, str]) -> dict[str, Any]:
         faults.append(Fault("switch_on", start, 460, 0, "LSHH102"))
     if mode == "double":  # the transmitter reads too low as well, so neither of the two channels works
         faults.append(Fault("scale", start, 460, 0.7, "LT102"))
+    if mode == "transmitter_low":
+        faults.append(Fault("scale", start, 460, 0.7, "LT102"))
+    if mode == "transmitter_stuck":
+        faults.append(Fault("stuck", start, 460, 0, "LT102"))
     config = RunConfig(duration=460, seed=seed, faults=tuple(faults), design=design)
     sim = Simulation(config)
     tr = sim.run()
@@ -354,38 +360,56 @@ def gates(s: dict[str, Any], p: dict[str, Any]) -> list[dict[str, Any]]:
 # --- run and reproduce --------------------------------------------------------------------------------------
 
 
-def run(workers: int) -> dict[str, Any]:
-    if RESULT.exists():
+@dataclass(frozen=True)
+class Study:
+    """One frozen evaluation: its files and its functions."""
+
+    kind: str
+    protocol: Path
+    lock: Path
+    result: Path
+    workload: Callable[[dict[str, Any]], dict[str, tuple[Any, list[Any]]]]
+    summary: Callable[[dict[str, list[dict[str, Any]]]], dict[str, Any]]
+    gates: Callable[[dict[str, Any], dict[str, Any]], list[dict[str, Any]]]
+
+
+SECOND = Study("second", PROTOCOL, LOCK, RESULT, workload, summary, gates)
+
+
+def run(workers: int, study: Study = SECOND) -> dict[str, Any]:
+    if study.result.exists():
         raise SystemExit("a scored result exists; use 'reproduce' to compare with it")
-    if changed := changed_since_freeze():
+    if changed := changed_since_freeze(study.protocol, study.lock):
         raise SystemExit(f"changed since the freeze: {', '.join(changed)}")
     if first.git("status", "--porcelain"):
         raise SystemExit("commit all changes before scoring")
-    p = protocol()
+    p = protocol(study.protocol)
     head = {
-        "kind": "second protocol, held-out, first scored run",
+        "kind": f"{study.kind} protocol, held-out, first scored run",
         "commit": first.git("rev-parse", "HEAD"),
         "started_at": first._now(),
     }
-    raw = json.loads(json.dumps(first.execute(workload(p), workers)))
+    raw = json.loads(json.dumps(first.execute(study.workload(p), workers)))
     result: dict[str, Any] = {
         **head,
         "finished_at": first._now(),
         "environment": first.environment(),
         "raw": raw,
     }
-    RESULT.write_text(first.dump(result), encoding="utf-8", newline="\n")
-    result["summary"] = summary(raw)
-    result["gates"] = gates(result["summary"], p)
-    RESULT.write_text(first.dump(result), encoding="utf-8", newline="\n")
+    study.result.write_text(first.dump(result), encoding="utf-8", newline="\n")
+    result["summary"] = study.summary(raw)
+    result["gates"] = study.gates(result["summary"], p)
+    study.result.write_text(first.dump(result), encoding="utf-8", newline="\n")
     return result
 
 
-def reproduce(workers: int, part: int = 0, parts: int = 1, tolerance: float = 1e-3) -> list[str]:
-    if changed := changed_since_freeze():
+def reproduce(
+    workers: int, part: int = 0, parts: int = 1, tolerance: float = 1e-3, study: Study = SECOND
+) -> list[str]:
+    if changed := changed_since_freeze(study.protocol, study.lock):
         print(f"note: changed since the freeze: {', '.join(changed)}", file=sys.stderr)
-    stored = json.loads(RESULT.read_text(encoding="utf-8"))["raw"]
-    jobs = {k: (f, items[part::parts]) for k, (f, items) in workload(protocol()).items()}
+    stored = json.loads(study.result.read_text(encoding="utf-8"))["raw"]
+    jobs = {k: (f, items[part::parts]) for k, (f, items) in study.workload(protocol(study.protocol)).items()}
     new = json.loads(json.dumps(first.execute(jobs, workers)))
     return first.compare({k: v[part::parts] for k, v in stored.items()}, new, tolerance)
 

@@ -2,7 +2,34 @@
 
 All numbers: [RESULTS.md](RESULTS.md). Rules and limits: [VALIDATION_PROTOCOL.md](VALIDATION_PROTOCOL.md). Everything here is simulation unless a section says otherwise.
 
-**There are two evaluations.** Version 1 met 14 of 15 limits: one held-out scenario of 16 failed. That result stays as it was scored. Version 2 changed the control, the detector and the baseline, got a new frozen protocol with nine more limits, and was scored once on new random runs: **24 of 24 limits met.**
+**There are three evaluations.** Version 1 met 14 of 15 limits: one held-out scenario of 16 failed. That result stays as it was scored. Version 2 changed the control, the detector and the baseline, got a new frozen protocol with nine more limits, and was scored once on new random runs: **24 of 24 limits met.** Version 3 repaired the naming of causes and was scored once on new runs: **28 of 28 limits met.**
+
+## Third evaluation: is the cause right?
+
+**Why a worn pump got a wrong name.** A worn pump gives less pressure. The detector saw the low pressure, had no second hint, and blamed the pressure transmitter. That was wrong in 11 of 24 runs. Both causes can be told apart: wear changes the pressure depending on the flow, a broken transmitter does not. The detector now compares how well each explanation fits. Until that is clear it names both.
+
+| Same 672 faults, new seeds | Before | Now |
+|---|---|---|
+| Worn pump: true cause among the named ones | 16 of 24 | **24 of 24** |
+| All faults found | 669 | 669 |
+| of these with a wrong cause | 14 | **6** |
+| with only the true cause | **359** | 348 |
+
+**The price:** the detector says "one of these two" a little more often.
+
+**Was a trip missed in the second evaluation?** It reported "17 of 20 tripped". The three others were looked up: tank 2 peaked at 0.78 to 0.89 m, below the limit of 0.90 m. No trip was needed, none was missed. The third evaluation counts this properly: with at most one failed level channel a trip was needed in 76 of 100 runs and came in all 76. With **two** failed channels it was needed in 16 and came in none.
+
+**Ten fault types that no run had used before.** All 80 are found. The cause is right in 71. It is wrong in 9, and 7 of these are one type: **a valve position sensor with a constant error is named as another fault in 7 of 8 runs.** This was left as it is, because a change would need another new test.
+
+**Still weak:** the flow meter FT101 with a constant error gets a wrong name in 4 of 24 runs. With two faults at once a true cause is among the named ones in 80 %.
+
+### Measured data, second look
+
+All 34 recordings had been seen, so this is an analysis and no fresh test. Settings for each file were chosen on other files.
+
+- **The residual method has no advantage**, in none of three variants. The interval of the difference to simple limits always includes zero.
+- **Averaging helps:** limits on the mean of 15 to 30 rows reach F1 0.80 instead of 0.75, with 32 % instead of 48 % false alarms. This is what should be used on such data.
+- **The reason is drift.** In 28 of 34 files a signal moves by more than one standard deviation while the rig is still healthy. A relation learned from the first 400 rows does not hold afterwards, for limits and residuals alike.
 
 ## Second evaluation: what changed
 
@@ -114,9 +141,9 @@ These numbers are not comparable with the published SKAB ranking, because the sp
 
 | Statement | Support |
 |---|---|
-| The software follows its specification | tests, 59 scenarios, 1,144 and 1,440 random runs without a forbidden output |
+| The software follows its specification | tests, 59 scenarios, 1,144 and twice 1,440 random runs without a forbidden output |
 | The result can be repeated | every run is recalculated in CI on Linux and compared with the stored result from Windows |
-| Residuals find faults that limits miss in this simulation | held-out runs, with known fault types |
+| Residuals find faults that limits miss in this simulation | held-out runs, 28 known and 10 new fault types |
 | The method works on a real plant | **not shown**, the only measured test gives no advantage |
 | The interlocks are safe | **not shown**. Single switch failures were simulated in version 2, nothing was assessed against a standard |
 
