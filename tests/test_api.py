@@ -36,7 +36,11 @@ def wait(client, ready, seconds=15):
 
 
 def test_operating_the_process(client):
-    assert client.post("/api/simulation/speed", json={"speed": 10}, headers=SIMULATION).status_code == 200
+    # The communication timeout is 1 s of process time. At tenfold speed a busy computer has only 0.1 s,
+    # and the controller then trips as it should. Real time leaves the full second.
+    for speed in (10, 1):
+        r = client.post("/api/simulation/speed", json={"speed": speed}, headers=SIMULATION)
+        assert r.status_code == 200
     client.post("/api/command", json={"command": "POWER_ON"}, headers=OPERATOR)
     wait(client, lambda v: v["state"] == "READY")
     client.post("/api/command", json={"command": "START"}, headers=OPERATOR)
