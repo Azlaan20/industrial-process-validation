@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Measured data: residuals with a relation that bends with the load, lasting alarms and combinations compared. None beats limits on averaged signals, which are now recommended for measured data
+
 ## 1.2.0, 2026-12-23
 
 - Detector: wear of the pump and a wrong pressure transmitter are told apart by how the pressure changes with the flow. While it is unclear, both are named
