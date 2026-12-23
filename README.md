@@ -27,26 +27,31 @@ A simulated two-tank pumping process with everything around it that a real one w
 |---|---|---|
 | First, version 1.0 | **14 of 15** | one level deviated by 31.3 mm instead of at most 30 mm. The result stays as scored |
 | Second, version 1.1 | **24 of 24** | improved control and detection, fairer baseline, nine more limits, new random runs |
+| Third, version 1.2 | **28 of 28** | the cause of a fault is named more reliably, four more limits, new random runs, ten new fault types |
 
-| Second evaluation, simulation, held-out | Limits (baseline) | Residuals and checks |
+| Third evaluation, simulation, held-out | Limits (baseline) | Residuals and checks |
 |---|---|---|
-| Faults found, 672 of 28 types | 44.9 % | **99.7 %** |
+| Faults found, 672 of 28 types | 46.1 % | **99.6 %** |
 | Correct alarms | 100 % | 100 % |
-| Found with other plant equations | 46 to 47 % | 96 to 98 % |
-| Two faults at once, at least one found | 74 % | 99 % |
+| Faults of ten types never used before, 80 runs | 30 % | **100 %** |
+| Found with other plant equations | 46 % | 100 % |
+| Two faults at once, at least one found | 64 % | 99 % |
+| True cause among the named causes | | 99.1 % |
 
-No forbidden output, no forbidden state transition and no interlock violation in 1,440 random runs.
+No forbidden output, no forbidden state transition and no interlock violation in 1,440 random runs. With at most one broken level channel, tank 2 needed a trip in 76 runs and got it in all 76.
 
 | Control, median of 60 runs | PI | PI with feedforward |
 |---|---|---|
-| Deviation after a demand step | 14.0 mm | **3.6 mm** |
+| Deviation after a demand step | 14.1 mm | **3.7 mm** |
 | Integral of the absolute error | 7.4 m s | **4.2 m s** |
 
 | Measured data, 23 recordings of a real rig | Limits | Residuals |
 |---|---|---|
 | F1 | 0.758 | 0.755, **no advantage** |
 
-Weak points: a worn pump is found, but in 11 of 24 cases named as another fault, which is worse than in version 1.0. With two faults at once the named cause is right in 77 %. [More](docs/EVALUATION.md#second-evaluation-what-changed)
+A second look at these recordings confirms it. What does help is simple: **limits on averaged values** (F1 0.80 instead of 0.75).
+
+Weak points: a biased valve position sensor, one of the new fault types, is found but named as another fault in 7 of 8 runs. In half of all cases several possible causes are named instead of one. With two faults at once a true cause is among the named ones in 80 %. [More](docs/EVALUATION.md#third-evaluation-is-the-cause-right)
 
 ## Run it
 

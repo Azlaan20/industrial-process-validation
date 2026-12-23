@@ -64,6 +64,7 @@ jobs:
       - run: uv sync --frozen --python 3.12
       - run: uv run --frozen procval evaluate reproduce --protocol 1 --workers 4 --part ${{ matrix.part }} --parts 4
       - run: uv run --frozen procval evaluate reproduce --protocol 2 --workers 4 --part ${{ matrix.part }} --parts 4
+      - run: uv run --frozen procval evaluate reproduce --protocol 3 --workers 4 --part ${{ matrix.part }} --parts 4
 
   # Compiles the Structured Text with MATIEC and compares it scan by scan with the Python controller.
   structured-text:

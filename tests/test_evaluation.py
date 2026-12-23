@@ -1,7 +1,9 @@
 """Freeze, gates, comparison and the stored result."""
 
+import hashlib
 import json
 import math
+import re
 
 import pytest
 
@@ -184,4 +186,11 @@ def test_third_summary_follows_from_the_stored_runs():
     again = json.loads(json.dumps(ev3.summary(r["raw"])))
     assert again == r["summary"]
     assert ev3.gates(again, ev2.protocol(ev3.THIRD.protocol)) == r["gates"]
-    assert ev2.changed_since_freeze(ev3.THIRD.protocol, ev3.THIRD.lock) == []
+    # The release number of this project is written into the lock file after the run. Nothing else may differ.
+    assert set(ev2.changed_since_freeze(ev3.THIRD.protocol, ev3.THIRD.lock)) <= {"uv.lock"}
+    lock = (ev.ROOT / "uv.lock").read_bytes().replace(b"\r\n", b"\n")
+    before = re.sub(
+        rb'(name = "[\w-]+"\nversion = ")1\.2\.0("\nsource = \{ editable)', rb"\g<1>1.1.0\2", lock
+    )
+    frozen = json.loads(ev3.THIRD.lock.read_text(encoding="utf-8"))["files"]["uv.lock"]
+    assert hashlib.sha256(before).hexdigest() == frozen

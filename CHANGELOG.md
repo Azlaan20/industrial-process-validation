@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0, 2026-12-23
+
+- Detector: wear of the pump and a wrong pressure transmitter are told apart by how the pressure changes with the flow. While it is unclear, both are named
+- Third frozen protocol with four more limits, new seeds and ten fault types that were never used before: 28 of 28 limits met. The earlier results are unchanged
+- The evaluation counts whether a trip was needed. The three runs without a trip in 1.1.0 did not need one
+- Analysis of the measured SKAB data: still no advantage for residuals, averaged limits are better
+- Known weakness: a constant error of the valve position sensor is found but named wrongly
+
 ## 1.1.0, 2026-12-22
 
 - The controller measures the valve capacity. This solves the scenario that failed in 1.0.0

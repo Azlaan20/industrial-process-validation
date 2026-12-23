@@ -49,6 +49,7 @@ This assumes a healthy plant in that minute. A fault that is already there would
 |---|---|
 | Slow valve, 9 of 24 missed | evidence R6s: a likelihood ratio between a healthy and a slow valve, summed over all movements |
 | Pressure transmitter, 13 of 24 missed | evidence F5: a second CUSUM on R5 with a tighter scale, active after commissioning |
+| Worn pump named as a pressure transmitter | both lower the pressure. Wear changes it with the flow, a wrong transmitter does not. The likelihoods of both explanations are compared (`_wear_or_transmitter` in `detect.py`). Until one is clearly better, the answer names **both** |
 | FT101 named as a worn pump | a worn pump also loses pressure (R5), a wrong flow meter hardly does. Without R5 the answer names **both** and says that they cannot be told apart |
 | FT102 named as a level sensor | both change R4 and one balance. The answer now names both |
 | Plants with other equations gave 5 to 11 false alarms per hour in development | R3 to R5 are silent before commissioning. Afterwards their limits grow with the distance from the point of commissioning: by 12, 35 and 20 % of the change of flow or head since then. R1 and R2 accept a tank area that is 12 % wrong |

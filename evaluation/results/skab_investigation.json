@@ -1,0 +1,107 @@
+{
+ "files": 34,
+ "folds": 5,
+ "source": "https://github.com/waico/SKAB, commit b2c0d46c2971dcbfe71e26087b6d231998bb91c2",
+ "methods": {
+  "limits": {
+   "f1": 0.7516,
+   "precision": 0.6741,
+   "recall": 0.849,
+   "false_alarm_rate": 0.4752,
+   "anomalies_found": 33,
+   "files_with_alarm_before_anomaly": 30,
+   "settings_per_fold": [
+    "3.0",
+    "2.5",
+    "3.0",
+    "3.0",
+    "3.0"
+   ],
+   "f1_minus_limits_interval95": [
+    0.0,
+    0.0
+   ]
+  },
+  "limits, mean of n rows": {
+   "f1": 0.8001,
+   "precision": 0.7567,
+   "recall": 0.8488,
+   "false_alarm_rate": 0.316,
+   "anomalies_found": 32,
+   "files_with_alarm_before_anomaly": 11,
+   "settings_per_fold": [
+    "6.0, n=30",
+    "5.0, n=15",
+    "5.0, n=15",
+    "5.0, n=15",
+    "5.0, n=15"
+   ],
+   "f1_minus_limits_interval95": [
+    0.0176,
+    0.082
+   ]
+  },
+  "residual as scored": {
+   "f1": 0.7488,
+   "precision": 0.6542,
+   "recall": 0.8755,
+   "false_alarm_rate": 0.5358,
+   "anomalies_found": 34,
+   "files_with_alarm_before_anomaly": 18,
+   "settings_per_fold": [
+    "ridge=1.0, k=3.0, h=5.0",
+    "ridge=1.0, k=1.0, h=80.0",
+    "ridge=1.0, k=3.0, h=5.0",
+    "ridge=1.0, k=3.0, h=5.0",
+    "ridge=1.0, k=3.0, h=5.0"
+   ],
+   "f1_minus_limits_interval95": [
+    -0.0201,
+    0.0144
+   ]
+  },
+  "residual, spread from unseen rows": {
+   "f1": 0.7611,
+   "precision": 0.6518,
+   "recall": 0.9144,
+   "false_alarm_rate": 0.5656,
+   "anomalies_found": 34,
+   "files_with_alarm_before_anomaly": 17,
+   "settings_per_fold": [
+    "ridge=0.1, k=1.5, h=80.0",
+    "ridge=0.1, k=1.5, h=40.0",
+    "ridge=0.1, k=1.5, h=80.0",
+    "ridge=0.1, k=1.5, h=40.0",
+    "ridge=0.1, k=2.0, h=40.0"
+   ],
+   "f1_minus_limits_interval95": [
+    -0.0103,
+    0.0318
+   ]
+  },
+  "squared residual of all signals, mean of n rows": {
+   "f1": 0.7564,
+   "precision": 0.6479,
+   "recall": 0.9087,
+   "false_alarm_rate": 0.5719,
+   "anomalies_found": 34,
+   "files_with_alarm_before_anomaly": 21,
+   "settings_per_fold": [
+    "ridge=1.0, n=30, limit=2.0",
+    "ridge=0.1, n=30, limit=2.0",
+    "ridge=0.1, n=30, limit=2.0",
+    "ridge=1.0, n=30, limit=1.5",
+    "ridge=1.0, n=30, limit=2.0"
+   ],
+   "f1_minus_limits_interval95": [
+    -0.0141,
+    0.0255
+   ]
+  }
+ },
+ "healthy_drift": {
+  "meaning": "largest mean shift of a signal between the first 400 rows and the healthy rows after them, in standard deviations",
+  "median": 1.46,
+  "files_above_1": 28
+ }
+}
