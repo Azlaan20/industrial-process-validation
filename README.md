@@ -107,4 +107,4 @@ uv run procval evaluate reproduce --part 0 --parts 20
 
 [Architecture](docs/ARCHITECTURE.md) · [Process model](docs/PROCESS_MODEL.md) · [Control design](docs/CONTROL_DESIGN.md) · [Controller logic](docs/PLC_LOGIC.md) · [Communication](docs/COMMUNICATION.md) · [Faults and detection](docs/FAULT_MODEL.md) · [Validation protocol](docs/VALIDATION_PROTOCOL.md) · [Results](docs/RESULTS.md) · [Evaluation](docs/EVALUATION.md) · [Testing](docs/TESTING.md) · [Reference tables](docs/REFERENCE.md) · [Reproducibility](docs/REPRODUCIBILITY.md) · [Running it](docs/DEPLOYMENT.md) · [Security](docs/SECURITY.md) · [Changelog](CHANGELOG.md)
 
-Developed with AI-assisted programming tools. Licence: [MIT](LICENSE).
+Licence: [MIT](LICENSE).
