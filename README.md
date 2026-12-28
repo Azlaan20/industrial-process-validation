@@ -14,7 +14,7 @@ A simulated two-tank pumping process with everything around it that a real one w
 
 In the latest test all 28 limits were met in simulation, and 99.6 % of 672 injected faults were found. On recordings of a real water rig the fault detection had no advantage over simple limits.
 
-After ladder logic in earlier PLC training, I learned Structured Text (IEC 61131-3) and Modbus TCP here. The rest is Python with FastAPI and Docker. Solo project, developed with AI-assisted programming tools.
+After ladder logic in earlier PLC training, I learned Structured Text (IEC 61131-3) and Modbus TCP here. The rest is Python with FastAPI and Docker.
 
 ## What it shows
 
