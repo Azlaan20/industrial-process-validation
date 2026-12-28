@@ -25,7 +25,7 @@ The container runs as an ordinary user with a read-only file system, without cap
 - HTTP is not encrypted. That is acceptable on the loopback address only.
 - The tokens are printed on the console, and in a container they are in its log.
 - Anybody who sees the token can act as this role. There are no users and no audit trail.
-- One known vulnerability is accepted for now: CVE-2026-137940 in Pillow 13.0.0, a crash in `ImageMath` without a fixed version (2026-12-22). Pillow is a development package for the figures. The application does not install it, and the figure script opens no foreign images. CI ignores this one number for the development packages and accepts nothing for the application.
+- One known vulnerability is accepted for now: CVE-2026-137940 in Pillow 13.0.0, a crash in `ImageMath`. The fix is merged and planned for Pillow 13.1.0 (2 January 2027), which was not released on 28 December 2026. CI fails if a Python file here mentions the module. Pillow is a development package for the figures. The application does not install it, and the figure script opens no foreign images. CI ignores this one number for the development packages and accepts nothing for the application.
 - Never forward the ports to another network and never point the client at real equipment.
 
 ## Reporting
