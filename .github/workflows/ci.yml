@@ -151,7 +151,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with: { version: "${{ env.UV_VERSION }}" }
       - run: uv export --frozen --all-groups --no-emit-project --output-file "$RUNNER_TEMP/requirements.txt" --quiet
-      # CVE-2026-137940: crash in Pillow's ImageMath, no fixed version yet. Pillow comes with matplotlib, which only
+      - name: The affected Pillow module is not used
+        run: |
+          if git grep -n ImageMath -- '*.py' '*.ipynb'; then exit 1; fi
+      # CVE-2026-137940: crash in Pillow's ImageMath, fixed in 13.1.0, which is not released yet. Pillow comes with matplotlib, which only
       # the figure script uses. It opens no foreign images and does not use ImageMath. See docs/SECURITY.md.
       - run: >
           uv run --frozen pip-audit --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
