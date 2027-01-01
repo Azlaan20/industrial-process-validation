@@ -1679,11 +1679,11 @@ wheels = [
 
 [[package]]
 name = "pymodbus"
-version = "3.16.3"
+version = "3.17.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a8/47/968782f74b2c7aaaddd36c42d72a91fa820f764fff26444856926af14fb8/pymodbus-3.16.3.tar.gz", hash = "sha256:4f1c36b764304356e13a74732f85175c5f661aceaa25b7e7dd0faa340ac03a15", size = 172217, upload-time = "2026-12-04T21:36:56.093Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/f8/085783694ff4a5b0142755ecf7645b44cfe04403ed30b5f1e3c9c58fb123/pymodbus-3.17.0.tar.gz", hash = "sha256:7dbfcd85672f062b5482c843c08d5b351400605e08f7cbd3d63dbc122c530a01", size = 175896, upload-time = "2026-12-23T20:39:24.192Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/18/f4abca80dcede5cdf23a5d43a57b1c33b3c744b4280be83fd433d820da6a/pymodbus-3.16.3-py3-none-any.whl", hash = "sha256:d749cd0638cc0c61e52f798cbba992725a4597e4a1717ec9776393fdc9b05f8e", size = 169883, upload-time = "2026-12-04T21:36:54.419Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/aa/3bae44d65dfec9dd547ff31da6ae5f86867b717c6b0ebb49a5c71562bb67/pymodbus-3.17.0-py3-none-any.whl", hash = "sha256:92f26f6e7b3a1322b37e15c0a824e5a5d3eb193a146ca7314c354b3ac777e090", size = 168423, upload-time = "2026-12-23T20:39:22.62Z" },
 ]
 
 [[package]]
@@ -2074,11 +2074,11 @@ wheels = [
 
 [[package]]
 name = "types-pyyaml"
-version = "6.0.12.20261220"
+version = "6.0.12.20261223"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/a8/15/2448ba21f33c8a1b1eef7fdc2626dee3064bf46c0d285def28b110db4b8e/types_pyyaml-6.0.12.20261220.tar.gz", hash = "sha256:3b04312cb013424b07765f8ab386cd26b5e2b7f22026afe2ea74e3992726067e", size = 19436, upload-time = "2026-12-20T07:17:30.204Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/18/79/df1a3d7e28a50ff7410984c9b816030689afa559ae8f37f28f52b7a0e520/types_pyyaml-6.0.12.20261223.tar.gz", hash = "sha256:f5aaa733554cdeaa0095d8a4681ac931c11b5966a0f97341f99c94e4a6f4e640", size = 19479, upload-time = "2026-12-23T07:58:42.894Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/36/78/3c3a46c49bddee9391e86f327088e5a052f188d47f92b5e1b91a7f82ab3f/types_pyyaml-6.0.12.20261220-py3-none-any.whl", hash = "sha256:d64bf06d1c034cfbf3c9abebefdb3df3432511e21703a2225322b1d7f973feee", size = 21498, upload-time = "2026-12-20T07:17:29.359Z" },
+    { url = "https://files.pythonhosted.org/packages/11/69/70598298f3ac640ab863b683593baa96feb03c4f35776e5a7e7f081c75d0/types_pyyaml-6.0.12.20261223-py3-none-any.whl", hash = "sha256:44e1b677c9ef8ef5aec744fcba218e7dc44e3d950ada971fdcbe447f617b46be", size = 21500, upload-time = "2026-12-23T07:58:42.211Z" },
 ]
 
 [[package]]
